@@ -82,7 +82,7 @@ const traffic=dt=>{const R=E.h>60?0:E.h>20?70:95;if((tCar-=dt)<=0){tCar=.25;near
 let horns=0,tHorn=0;const honk=(o,pat)=>{if(horns>=NH||E.h>75)return;const i=o.i||0,k=kind(o)==='tuk'?'h_tuk':kind(o)==='van'?(i%4?'h_van':'h_bus'):HORNS[(i*7+3)%6],b=A[k];if(!b)return;const e=hear(o.px,o.py,(o.pz||0)+.7,13),oc=wall(o.px,o.py),v=.62*e.g*(1-.5*oc);if(v<.006)return;
  const s=X.createBufferSource(),f=F('lowpass',clamp((e.lp+900)*e.back*(1-.8*oc),500,12e3)),a=G(0),p=P(veh),q=G(.35+.7*E.enc+.4*oc,wet),t=now()+.02,j=rnd(.94,1.08);s.buffer=b;s.loop=true;s.loopStart=.15;s.loopEnd=.15+b.len;const r=1+((i*37)%11-5)*.011;s.playbackRate.setValueAtTime(r*.985,t);let z=t;for(const [u,l] of pat){const c=t+u*j,d=c+l*j;a.gain.setValueAtTime(0,c);a.gain.linearRampToValueAtTime(v,c+.012);a.gain.setValueAtTime(v,d);a.gain.linearRampToValueAtTime(0,d+.022);s.playbackRate.setValueAtTime(r*.985,c);s.playbackRate.linearRampToValueAtTime(r,c+.03);z=d}
  s.connect(f).connect(a);a.connect(p);a.connect(q);pan(p,e.pan,.001);horns++;s.onended=()=>{horns--;for(const n of[f,a,p,q])n.disconnect()};s.start(t,.15);s.stop(z+.05);o.hS=now()+rnd(5,14)};
-const hornTick=dt=>{if((tHorn-=dt)>0)return;tHorn=.12;const m=w.rider(),T=now(),city=curve(DAY.cars,E.hour)*(1-.6*E.call);for(const o of near){if(o.hS>T)continue;let r=.011*E.z1.horn*city;
+const hornTick=dt=>{if((tHorn-=dt)>0)return;tHorn=.12;const m=w.rider(),T=now(),city=curve(DAY.cars,E.hour)*(1-.6*E.call);for(const o of near){if(o.hb){o.hb=0;honk(o,TAPS[o.st>2?pick([1,3,3,4,5]):pick([0,0,1,1,1,2,2,3])])}if(o.hS>T)continue;let r=.011*E.z1.horn*city;
   if(o.st>1&&o.st<14)r*=7;if(m){const ax=m.x-o.px,ay=m.y-o.py,s=Math.sin(o.a),c=-Math.cos(o.a),f=ax*s+ay*c,l=Math.abs(ax*c-ay*s);if(f>0&&f<13&&l<2.4&&Math.abs((o.pz||0)-m.z)<3)r+=o.v<.4?.5:.35}
   if(Math.random()<r*.12){honk(o,TAPS[o.st>2?pick([1,3,3,4,5]):pick([0,0,1,1,1,2,2,3])]);const q=pick(near);if(q!==o&&Math.random()<.35)q.hS=Math.min(q.hS||0,T)}}
  // a tuk-tuk in the next lane over, out of sight
@@ -134,33 +134,40 @@ export const unpack=async(X,buf,got,rest=()=>new Promise(r=>setTimeout(r,30)))=>
 export const readMap=j=>({...j,c:['big','mid','foot','wall','green','water'].map(k=>Uint8Array.from(atob(j.g[k]),c=>c.charCodeAt(0)))});
 
 // ---- hooking into the site
-export function initSound({cam,life,gy,inBuilding,onLand,phone,moto,riding}){
-const $=i=>document.getElementById(i),tm=$('time'),btn=$('bsnd'),bytes=f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()});
+// A game page has the controls this reads (time slider, crowd slider, sound button, start screen). A host page that has none passes hour (and, if it likes, share) and host:true, and every control that is missing is left alone.
+export function initSound({cam,life,gy,inBuilding,onLand,phone,moto,riding,hour:hostHour,share:hostShare,host=false}){
+const $=i=>document.getElementById(i),tm=$('time')||{value:12,max:24},btn=$('bsnd'),started=()=>{const s=$('start');return!s||s.classList.contains('off')},bytes=f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()});
 tm.max=Math.max(+tm.max,22);  // in June the night prayer is at about half past nine
 let X=null,mx=null,master=null,on=true,ready=false,acc=0,lastV=+tm.value,t0=performance.now(),seen=null,moved=0,times=null,callBytes=null;
 // the site's clock: where the slider stands, running on in real time from there
-const hour=()=>{const v=+tm.value;if(v!==lastV){lastV=v;t0=moved=performance.now()}return v+(performance.now()-t0)/36e5};
+const hour=hostHour?()=>hostHour():()=>{const v=+tm.value;if(v!==lastV){lastV=v;t0=moved=performance.now()}return v+(performance.now()-t0)/36e5};
 const today=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()).split('-').map(Number);return p};
-const w={inside:(x,y)=>inBuilding(x,y)>=0,land:onLand,ground:gy,cars:()=>life.K,people:()=>life.P,camels:()=>life.camels||[],rider:()=>riding()?moto().me:null,share:()=>+$('crowd').value/100,hour,mosques:[],cafes:[],map:null,
+const w={inside:(x,y)=>inBuilding(x,y)>=0,land:onLand,ground:gy,cars:()=>life.K,people:()=>life.P,camels:()=>life.camels||[],rider:()=>riding()?moto().me:null,share:hostShare||(()=>{const c=$('crowd');return c?+c.value/100:.7}),hour,mosques:[],cafes:[],map:null,
  ear:()=>{const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,x=e[12],y=-e[14];return{x,y,z:e[13],h:e[13]-gy(x,y),fx:-e[8]/l,fy:e[10]/l}}};
 const boot=async()=>{X=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});X.resume();master=X.createGain();master.gain.value=0;if(phone){const up=X.createGain(),li=X.createDynamicsCompressor();up.gain.value=1.7;li.threshold.value=-9;li.ratio.value=12;li.attack.value=.004;master.connect(up).connect(li).connect(X.destination)}else master.connect(X.destination);
- const [m,b]=await Promise.all([fetch('soundmap.json').then(r=>r.json()),bytes('sounds.json')]);w.map=readMap(m);w.mosques=m.mosques;w.cafes=m.cafes;mx=mixer(X,master,w,phone);ready=true;if(on)master.gain.setTargetAtTime(1,X.currentTime,1.1);await unpack(X,b,mx.has);if(!navigator.connection?.saveData)setTimeout(()=>fetchCall().catch(()=>{}),8000)};
+ const [m,b]=await Promise.all([fetch('soundmap.json').then(r=>r.json()),bytes('sounds.json')]);w.map=readMap(m);w.mosques=m.mosques;w.cafes=m.cafes;mx=mixer(X,master,w,phone);ready=true;if(dead){X&&X.close().catch(()=>{});return}if(on&&!muted)master.gain.setTargetAtTime(vol,X.currentTime,1.1);await unpack(X,b,mx.has);if(!navigator.connection?.saveData)setTimeout(()=>fetchCall().catch(()=>{}),8000)};
 const fetchCall=()=>callBytes||(callBytes=bytes(CALL.day).catch(e=>{callBytes=null;throw e}));
 // iPhones mute web page sound with the ring/silent switch unless the page counts as media. Say so, and keep a silent track running for older ones
 let hush=null;const media=v=>{try{if(navigator.audioSession)navigator.audioSession.type=v?'playback':'auto'}catch(e){}
  if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
  if(!v){hush?.pause();return}if(!hush){const n=4000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),t=(o,q)=>{for(let i=0;i<4;i++)b[o+i]=q.charCodeAt(i)};t(0,'RIFF');d.setUint32(4,36+n,true);t(8,'WAVE');t(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);t(36,'data');d.setUint32(40,n,true);
   hush=document.createElement('audio');hush.loop=true;hush.setAttribute('playsinline','');hush.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}if(hush.paused)hush.play().catch(()=>{})};
-const wake=()=>{if(!on||document.hidden)return;if(!$('start').classList.contains('off')&&!X)return;media(true);if(!X){boot().catch(e=>{console.error(e);X&&X.close();X=null;ready=false})}else if(X.state!=='running')X.resume()};
-for(const e of['click','keyup','touchend'])addEventListener(e,wake,{passive:true});
-const set=v=>{on=v;if(!v)media(false);if(!X){if(v)wake();return}if(v){if(!document.hidden){media(true);X.resume()}if(ready)master.gain.setTargetAtTime(1,X.currentTime,.15)}else{master.gain.setTargetAtTime(0,X.currentTime,.06);setTimeout(()=>{if(!on&&X)X.suspend()},450)}};
-document.addEventListener('visibilitychange',()=>{if(!X)return;if(document.hidden){X.suspend();hush?.pause()}else if(on){X.resume();hush?.play().catch(()=>{})}});
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!riding()&&!document.body.classList.contains('bird')&&e.target.type!=='range'&&wrapped)btn.click()});
+const wake=()=>{if(!on||document.hidden)return;if(dead||!started()&&!X)return;media(true);if(!X){boot().catch(e=>{console.error(e);X&&X.close();X=null;ready=false})}else if(X.state!=='running')X.resume()};
+// the first gesture on the page starts the sound (a browser allows nothing before it)
+const GEST=host?['pointerdown','keydown','click','touchend']:['click','keyup','touchend'];for(const e of GEST)addEventListener(e,wake,{passive:true});
+let dead=false,vol=1,muted=false;
+const setVolume=v=>{vol=Math.max(0,Math.min(1.5,+v||0));if(master&&ready&&on&&!muted)master.gain.setTargetAtTime(vol,X.currentTime,.1)};
+const mute=m=>{muted=!!m;if(master&&ready)master.gain.setTargetAtTime(muted||!on?0:vol,X.currentTime,muted?.06:.15)};
+const set=v=>{on=v;if(!v)media(false);if(!X){if(v)wake();return}if(v){if(!document.hidden){media(true);X.resume()}if(ready&&!muted)master.gain.setTargetAtTime(vol,X.currentTime,.15)}else{master.gain.setTargetAtTime(0,X.currentTime,.06);setTimeout(()=>{if(!on&&X)X.suspend()},450)}};
+const vis=()=>{if(!X)return;if(document.hidden){X.suspend();hush?.pause()}else if(on){X.resume();hush?.play().catch(()=>{})}};document.addEventListener('visibilitychange',vis);
+const keyM=e=>{if(e.code==='KeyM'&&!e.repeat&&!riding()&&!document.body.classList.contains('bird')&&e.target.type!=='range'&&wrapped&&btn)btn.click()};addEventListener('keydown',keyM);
 let wrapped=false;
 // when the clock passes a prayer time, going forward and by no more than three quarters of an hour, the call goes out
 const prayers=async()=>{const h=hour(),n=performance.now();if(seen===null){seen=h;return}if(mx.call&&(h<mx.call.at-.02||h>mx.call.at+1.1))mx.callOff(1);if(n-moved<700||h===seen)return;const a=seen;seen=h;if(h<a)return;
  const d=today();if(!times||times.d!==d.join())times={d:d.join(),t:prayerTimes(...d)};let hit=null;for(const k in times.t)if(times.t[k]>a&&times.t[k]<=h&&h-times.t[k]<=.75)hit=k;if(!hit||hit==='fajr'&&!CALL.fajr)return;
  const at=times.t[hit],b=await(hit==='fajr'?bytes(CALL.fajr):fetchCall()),u=await decode(decoder(X,24e3),b.slice(0));if(Math.abs(hour()-at)<1.1){mx.callOn(u,hit);mx.call.at=at}};
-let tp=0;const frame=()=>{const m=moto();if(m&&!wrapped){wrapped=true;const s=m.sound.set;m.sound.set=v=>{s(v);set(v)}}if(wrapped&&btn.hidden&&$('start').classList.contains('off'))btn.hidden=false;
- const n=performance.now(),dt=(n-acc)/1000;if(!ready||!on||X.state!=='running'||dt<(phone?.075:.05))return;acc=n;mx.tick(Math.min(.2,dt));if(n>tp){tp=n+300;prayers().catch(e=>console.error(e))}};
-const api={frame,set,w,get mx(){return mx},get X(){return X},prayerTimes};window.__snd=api;return api}
+let tp=0;const frame=()=>{const m=moto();if(m&&!wrapped){wrapped=true;const s=m.sound.set;m.sound.set=v=>{s(v);set(v)}}if(wrapped&&btn&&btn.hidden&&started())btn.hidden=false;
+ const n=performance.now(),dt=(n-acc)/1000;if(dead||!ready||!on||X.state!=='running'||dt<(phone?.075:.05))return;acc=n;mx.tick(Math.min(.2,dt));if(n>tp){tp=n+300;prayers().catch(e=>console.error(e))}};
+// everything undone: the listeners, the audio context
+const dispose=()=>{if(dead)return;dead=true;for(const e of GEST)removeEventListener(e,wake);removeEventListener('keydown',keyM);document.removeEventListener('visibilitychange',vis);media(false);if(X)X.close().catch(()=>{});X=null;ready=false};
+const api={frame,set,setVolume,mute,dispose,get volume(){return vol},get muted(){return muted},w,get mx(){return mx},get X(){return X},prayerTimes};window.__snd=api;return api}

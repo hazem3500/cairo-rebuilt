@@ -15,7 +15,7 @@ renderer.setAnimationLoop(now => {
 });
 ```
 
-`site/module-demo.html` is a complete page: its own `OrbitControls`, a cube that walks on `groundAt`/`topAt`, and the credits.
+`site/module-demo.html` is a complete page: its own `OrbitControls`, a cube that walks on `groundAt`/`topAt`, and the credits. `?life=1` adds a person, a cleared circle, markers and a horn button; `?sound=1` turns the city's sound on, with a volume slider and a mute button.
 
 A page needs an import map for `three` and `three/addons/utils/BufferGeometryUtils.js` (see the demo). Nothing heavy runs at import time: every data file is fetched after `loadCity` is called, from the folder in `base`.
 
@@ -30,7 +30,7 @@ A page needs an import map for `three` and `three/addons/utils/BufferGeometryUti
 | `phone` | `true` gives the light city. Default: decided from the device (`?light` and `?full` in the address override it). |
 | `quality` | `'auto'` (default, a speed controller picks) or `0`, `1`, `2` to pin a preset. |
 | `life` | `true` (default). People, cats and traffic. |
-| `sound` | `false` (default). See "Not provided yet". |
+| `sound` | `false` (default) or `true`: the city's own sound (see "Sound"). |
 | `districts` | Which far parts to load. `['giza']` is the only optional one today; leave it out for everything, pass `[]` to skip the pyramids. |
 | `hour` | Starting time of day in hours (default 16.25). |
 | `focus` | A `Vector3` to stream around for the first picture. Default: the ground under the camera. |
@@ -60,7 +60,7 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 
 - `solidsNear(x, z, r)` → `[{ring, base, top, kind, name?, noAnchor?, noPerch?}]`. `ring` is a `Float32Array` of x, z pairs running clockwise seen from above with north up, so the outward normal of the edge a→b is `(b.z - a.z, a.x - b.x)`. `base` and `top` are heights in metres. `kind` is `'building'`, `'landmark'` (an invisible stand-in for a modelled landmark), `'deck'` or `'pier'`. Landmark stand-ins carry `noAnchor` and `noPerch`: they are rough. Only the outer ring of a building is given; courtyards are not holes.
 - `polesNear(x, z, r)` → `[{x, z, r, y0, y1, rings?}]` for minarets and the Cairo Tower. `rings` lists `{y, r}` steps up the shaft.
-- `onSolids(fn)` / `onSolidsRemoved(fn)` return an unsubscribe function. `fn(solids)` is called when solids arrive later (the landmark stand-ins and Giza). All of Cairo's solids stay for the whole session, so `onSolidsRemoved` is never called today.
+- `onSolids(fn)` / `onSolidsRemoved(fn)` return an unsubscribe function. `fn(solids)` is called when solids arrive later (the landmark stand-ins and Giza), and `onSolidsRemoved`'s `fn(solids)` when buildings are unloaded again: the solids that were taken away are passed (the same objects `solidsNear` gave before). From then on `solidsNear`, `insideBuilding`, `topAt` and `raycast` no longer see them. A host that keeps its own copy of the solids (for a physics world, say) drops them there. The city itself unloads through `city.core.removeB(indices)`, which does all of this; the building list keeps its numbers.
 - `topAt(x, z)`: the roof, a low bridge deck, or the ground.
 - `insideBuilding(x, z)` → boolean.
 - `raycast(origin, dir, maxDist)` → `{point, normal, solid, distance} | null`. `solid` is `null` for the ground.
@@ -90,7 +90,62 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 - `city.beat(now)` holds an even beat on screens with a high refresh rate. Optional.
 - `city.stats()` → `{camera: {calls, triangles}, shadow: {calls, triangles}}`. The shadow numbers are from the last picture that drew shadows.
 - `city.quality` and `city.setQuality('auto' | 0 | 1 | 2)`. The auto controller works through `frame`/`render`.
-- `city.audio` → `{context, output}`: an audio context and a gain node that is connected to its speakers. Connect your sounds to `output` and duck it as you like.
+- `city.audio` → `{context, output, setVolume(v), mute(bool), volume, muted}`. `context` and `output` are an audio context of yours and a gain node connected to its speakers: connect your own sounds to `output` and duck it as you like (they are made when first asked for, so ask after a click or key press). `setVolume` and `mute` are for the city's own sound (below) and make nothing.
+- `city.near(x, z, radius)` → `{people, cars}`: who is there now. A person is `{x, y, z, heading, speed, kid}`, a car `{x, y, z, heading, speed, length, width, parked}` (moving cars first, then parked ones). Only what the city has made appear at that moment, which is within about 130 to 290 m of the camera, and not your own `addPerson` people. `heading` and `speed` are in metres and seconds, like yours.
+
+## People and traffic for a host game
+
+The city's people and cars are drawn and moved by the city. A game on top of it can keep them away, add its own characters, and make them react. All places are `x` east, `z` south, in metres.
+
+```js
+// keep a circle clear: the city's people and cars do not walk or drive in (cars stop short of it, people who stand in it leave)
+const clear = city.keepClear(x, z, 12);          // → {move(x, z, radius?), remove()}
+clear.move(x2, z2);                              // follow your player
+clear.remove();
+
+// a character of the page, drawn as one of the city's own people (same bodies, clothes, walk and standing)
+const me = city.addPerson({x, z, heading: 0, look: 'woman'});   // look: 'man' | 'woman' | 'kid' (default: any)
+me.move(x, z);                                   // put them there; they walk (play the walking pose) when you move them, and face the way they go
+me.move(x, z, heading);                          // or face a heading
+me.face(heading);
+me.remove();
+
+// a horn, a bell or a fright at a point
+const {people, cars} = city.react(x, z, 40, 'horn');
+```
+
+- `keepClear` also makes sure nothing of the city's walks into a person added with `addPerson`: they are solid to the traffic, and the crowd walks round them. Parked cars stay where they are. Circles do not stop your own objects or the motorcycle.
+- `addPerson`: at most 12 at a time (it throws when none is left). They appear once the people have loaded (a moment after `loadCity` resolves), and are seen as far as the crowd is drawn (130 to 230 m). `heading` points along `(sin a, cos a)` in x, z.
+- `react(x, z, radius, kind)` returns how many people and cars answered. `'horn'` (default): people who stand look towards it, people within half the radius step aside, drivers in the radius brake for a moment and some honk back. `'bell'`: people look, nobody moves, drivers carry on. `'scare'`: everyone in range steps away quickly and drivers brake. People who sit, play ball or are crossing the road are left alone. The honk-back is a sound, so it is heard only when the city's sound is on (`sound: true`, see below); with `sound: false` the drivers still brake.
+
+## Markers
+
+```js
+const m = city.marker({x, z, y: 3, colour: 0x4ad2ff, size: 6});   // y: default just above the ground; size: metres across
+m.move(x2, z2);  m.move(x2, z2, y2);  m.colour('#ff8a3c');  m.remove();
+```
+
+A soft glow that breathes. It is one sprite with a shared texture and additive blending: no lights, no shadows, no fog, so dozens are cheap on a phone. It is drawn at `city.hostRenderOrder` (after the whole city, still hidden behind buildings). `dispose()` removes the ones that are left.
+
+## Events
+
+`city.on(name, fn)` (and the `on` option) returns an unsubscribe function.
+
+- `'athan'`: `fn({playing, prayer})`. `playing: true` when the city's clock (`setTime`) passes the time of a prayer (`prayer` is `'dhuhr'`, `'asr'`, `'maghrib'` or `'isha'`), `playing: false` when the call is over: after its length (206 s of real time), or when the clock moves more than an hour on. Use it to turn down your own radio or music. It works with `sound: false` too, and then there is no audio from the city at all, only the event. Dawn is left out, as in the game, because there is no dawn recording yet. A jump of the clock over a prayer by more than three quarters of an hour does not count. `city.dispose()` ends a call that is playing.
+
+```js
+city.on('athan', ({playing}) => radio.volume = playing ? 0.15 : 1);
+```
+
+## Sound
+
+```js
+const city = await loadCity({renderer, camera, sound: true});
+city.audio.setVolume(0.5);   // 0 to 1 (up to 1.5)
+city.audio.mute(true);
+```
+
+`sound: true` gives the ambience of the quarter you are in (traffic, horns, voices, birds, the river), vendors and the call to prayer, from the position of the camera. It needs nothing of the game's page: no mute button, sliders or menus, and every control that is not there is left alone. It starts on the first click, key press or touch on the page (a browser allows no sound before one), loads its recordings after that (about 2 MB), and follows `city.setTime`: the call is played when the clock passes a prayer time, so a page that does not move the clock hears no call. `setVolume` and `mute` fade over a moment. `city.dispose()` removes its listeners and closes its audio context. A phone gets the louder, limited chain the game uses. The honk-back of `react('horn')` is heard here too.
 
 ## Credits
 
@@ -120,6 +175,7 @@ The fork's own game uses it.
 | `city.js` | `loadCity`: the city, from the old start-up |
 | `city-api.js` | the questions above (solids, streets, surface, places) |
 | `credits.js` | `city.credits` |
+| `marker.js`, `athan.js` | `city.marker`, and the `'athan'` event |
 | `base.js` | the folder data files are loaded from |
 | `device.js`, `places.js` | device checks, and the named places and their coordinates |
 | `moto-module.js` | `createMoto` |
@@ -131,9 +187,7 @@ The fork's own game uses it.
 
 - three.js r187 (lit surfaces draw black; see "One copy of three.js").
 - The dark blurred bars in a grid along streets at roof level, and shadows on walls far from their casters, reported on an Apple M1 laptop: not reproduced in the module demo on r170 at roof level, so the cause is not found. The shadow code fits four nested maps (`light.js`); a host that sees it can send the three.js release and a screenshot.
-- A page without the game's controls needs no time slider any more (the crowd reads `city.setTime`'s last value), but `sound: true` still does (see below).
-- `sound: true` (the ambient city and the call to prayer). That code still reads the game's page controls (the time slider, the crowd slider, the sound button). It needs a small split before a module page can switch it on. `city.audio` is there for your own sounds meanwhile.
-- `onSolidsRemoved` never fires (nothing unloads yet).
+- A page without the game's controls needs no time slider (the crowd and the sound read `city.setTime`'s last value).
 - `surfaceAt` cannot name grass, and `streetAt`'s districts are a short list.
 
 ## Next
@@ -141,6 +195,6 @@ The fork's own game uses it.
 Each of these needs a bit of work in the city first:
 
 - `kerbAt(x, z)` and `deckAt(x, z)`: the bridge code knows decks and kerbs; they need a small public read of its cells.
-- `life.near(x, z, r)`, `life.react(...)`, `life.keepClear(x, z, r)`, `life.density(v)`, `life.addPerson(...)`: the crowd system is internal; it needs an interface for outside actors (who is near, scare or stop people, clear a spot, set how many, add one).
+- `life.density(v)`: how many people and cars there are. (`near`, `keepClear`, `react` and `addPerson` are done; see "People and traffic for a host game".)
 - `signFor(id, {ar, en})`: street and shop signs are drawn from one texture atlas; a sign for a new place needs an entry in it.
-- `sound.athan(false)` or athan start and end callbacks, and `sound.duck(amount)`: part of the sound split above.
+- `sound.duck(amount)`: a short fade of the city's sound that comes back by itself (`setVolume` and `mute` do the rest). The `'athan'` event is done.

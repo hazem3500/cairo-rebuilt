@@ -9,6 +9,8 @@ const CLS=['path','street','avenue','highway'];
 const clockwise=r=>{let s=0;for(let i=0,n=r.length/2;i<n;i++){const j=(i+1)%n;s+=r[i*2]*r[j*2+1]-r[j*2]*r[i*2+1]}if(s<0){for(let i=0,j=r.length/2-1;i<j;i++,j--){for(let k=0;k<2;k++){const t=r[i*2+k];r[i*2+k]=r[j*2+k];r[j*2+k]=t}}}return r};
 const inRing=(r,x,z)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 export function createApi(c){
+// listeners for solids that go away again (see unload)
+const gone=[];
 const {T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get}=c;
 const near=(x,z,r)=>{const out=[],seen=new Set(),y=-z;for(let i=Math.floor((x-r)/GRID)+2000;i<=Math.floor((x+r)/GRID)+2000;i++)for(let j=Math.floor((y-r)/GRID)+2000;j<=Math.floor((y+r)/GRID)+2000;j++){const a=grid.get(gk(i,j));if(!a)continue;for(const b of a){if(seen.has(b))continue;seen.add(b);const o=b*4;if(box[o+2]<x-r||box[o]>x+r||box[o+3]<y-r||box[o+1]>y+r)continue;out.push(b)}}return out};
 // ---- solids
@@ -21,6 +23,9 @@ let BC=null,bn=-1;const bridges=()=>{const D=BS.segments,P=BS.piers,n=D.length*1
  for(const p of P){const [x,y,ux,uy,hl,hw,z0,z1]=p,vx=uy,vy=-ux,g=gy(x,y),ring=new Float32Array(8),k=[[1,1],[1,-1],[-1,-1],[-1,1]];k.forEach(([a,b],i)=>{ring[i*2]=x+ux*hl*a+vx*hw*b;ring[i*2+1]=-(y+uy*hl*a+vy*hw*b)});clockwise(ring);const lo=z0>-900?z0:g-2,hi=z1<900?z1:Math.max(lo+1,BS.deck(x,y,g+60,g));
   const m=Math.hypot(hl,hw);out.push({solid:{ring,base:lo,top:hi,kind:'pier'},x0:x-m,x1:x+m,z0:-y-m,z1:-y+m})}
  return BC=out};
+// buildings that are taken away again: out of the grid and the boxes, so every question stops seeing them, and the listeners are given their solids. The numbers in the building list stay as they are
+const unload=list=>{const out=[];for(const b of list){if(box[b*4]>box[b*4+2])continue;const s=solidOf(b),x0=box[b*4],y0=box[b*4+1],x1=box[b*4+2],y1=box[b*4+3];for(let i=Math.floor(x0/GRID)+2000;i<=Math.floor(x1/GRID)+2000;i++)for(let j=Math.floor(y0/GRID)+2000;j<=Math.floor(y1/GRID)+2000;j++){const k=gk(i,j),a=grid.get(k);if(!a)continue;const n=a.indexOf(b);if(n>=0)a.splice(n,1);if(!a.length)grid.delete(k)}box[b*4]=box[b*4+1]=1e9;box[b*4+2]=box[b*4+3]=-1e9;SO.delete(b);out.push(s)}if(out.length)for(const f of[...gone])try{f(out)}catch(e){console.error(e)}return out};
+const onSolidsRemoved=f=>{gone.push(f);return()=>{const i=gone.indexOf(f);if(i>=0)gone.splice(i,1)}};
 const solidsNear=(x,z,r)=>{const out=near(x,z,r).map(solidOf);for(const q of bridges())if(q.x1>=x-r&&q.x0<=x+r&&q.z1>=z-r&&q.z0<=z+r)out.push(q.solid);return out};
 // ---- poles: minarets, spires and the tower. A minaret is three stacked rounds in the list the kite flies around; they are joined here
 let PO=null;const poles=()=>{if(PO&&PO.n===spires.length)return PO.a;const a=[];for(let i=0;i<spires.length;i++){const s=spires[i],t=spires[i+1],u=spires[i+2];if(s[4]===0&&t&&u&&t[0]===s[0]&&t[1]===s[1]&&u[0]===s[0]&&u[1]===s[1]&&t[4]===0&&u[4]===0){const g=gy(s[0],s[1]);a.push({x:s[0],z:-s[1],r:s[2],y0:g,y1:u[3],rings:[{y:s[3],r:s[2]},{y:t[3],r:t[2]},{y:u[3],r:u[2]}]});i+=2}}
@@ -62,4 +67,4 @@ const landmarks=Object.keys(PL).filter(k=>!SKIP.has(k)).map(k=>{const p=PL[k],[x
 // ---- quiet places: the courts of mosques, where nobody rides
 let Q=null;const loadQuiet=async()=>{const q=await get('lm_quiet.json');Q=q.map(r=>{let a=1e9,b=1e9,e=-1e9,f=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);b=Math.min(b,r[i+1]);e=Math.max(e,r[i]);f=Math.max(f,r[i+1])}return{r,box:[a,b,e,f]}})};
 const isQuiet=(x,z)=>{if(!Q)return false;const X=x*10,Y=-z*10;for(const q of Q){const [a,b,e,f]=q.box;if(X<a||Y<b||X>e||Y>f)continue;if(inRing(q.r,X,Y))return true}return false};
-return{groundAt,isWater:waterAt,topAt,insideBuilding,solidsNear,polesNear,raycast,streetsNear,streetAt,surfaceAt,placesNear,landmarks,isQuiet,solidOf,load:()=>Promise.all([loadNames(),loadQuiet()]),waterLevel:-3.5}}
+return{unload,onSolidsRemoved,groundAt,isWater:waterAt,topAt,insideBuilding,solidsNear,polesNear,raycast,streetsNear,streetAt,surfaceAt,placesNear,landmarks,isQuiet,solidOf,load:()=>Promise.all([loadNames(),loadQuiet()]),waterLevel:-3.5}}

@@ -5,6 +5,8 @@ import {rg,ri} from './lod.js';
 // the ground map and kept; whoever is near enough is drawn as part of the same crowd object as the walkers, so there are no
 // extra draw calls for bodies. Most of them stand still: they are looked at every fourth frame, and far ones move in small steps.
 export const NG=phone=>phone?130:520;
+// slots after the gatherings' own, for people a host page adds (addPerson)
+export const NH=12;
 const HS=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)},PI=Math.PI,face=(x,y,X,Y)=>Math.atan2(X-x,-(Y-y));
 // how full it is by the hour: [hour, share]
 const DAY={city:[[0,.36],[1.5,.16],[4,.04],[6,.10],[8,.36],[10,.50],[13,.52],[15,.68],[17,.95],[19,1],[22,.95],[24,.36]],giza:[[0,.01],[6.5,.03],[8,.45],[10,1],[12,.50],[13.5,.52],[15,.95],[16.5,.85],[18,.12],[20,.03],[24,.01]],gem:[[0,.01],[7,.05],[9,.60],[11,1],[13,.72],[15,.95],[18,.70],[20,.45],[22,.05],[24,.01]]};
@@ -115,4 +117,4 @@ export function initGather(c){const {P,NP,C,G,B,CY,part,mergeGeometries,still,bl
   M0.count=np;M0.visible=np>0;if(np){M0.instanceMatrix.needsUpdate=true;for(const k in M0.A)M0.A[k].needsUpdate=true}return true};
  // the walkers and the motorcycle meet these people like any others: called when the neighbour lists are made, before anyone moves
  const TB1=[];const list=(X,Y)=>{const R=ri(phone,95,210);for(const s of act){if(Math.hypot(s.x-X,s.y-Y)>R+(s.L||0))continue;if(s.go)for(const o of s.who)if(!o.b)add(H1,o.px,o.py,2,o);for(const p of s.pr)if(p.solid&&!s.bad){const q=p.o||(p.o={px:p.x,py:p.y,z:gy(p.x,p.y)+.1,e:s.e,s,spot:s,sp:0,cr:0,f:1});add(H1,p.x,p.y,2,q)}}};
- return{run,list,Q,act,shut,forget(){while(act.length)quit(act[0]);scenes.clear();SX=1e9},stat:()=>{const o={};let n=0;for(const s of act)for(const q of s.who)if(q.v>.1){n++;o[s.k]=(o[s.k]||0)+1}return{n,slots:N-idle.length,scenes:act.length,lim:Math.round(lim),...o}}}}
+ return{run,list,Q,act,shut,evict(fn){for(const s of[...act])if(s.who&&s.who.some(o=>o.px!==undefined&&fn(o.px,o.py)))quit(s)},forget(){while(act.length)quit(act[0]);scenes.clear();SX=1e9},stat:()=>{const o={};let n=0;for(const s of act)for(const q of s.who)if(q.v>.1){n++;o[s.k]=(o[s.k]||0)+1}return{n,slots:N-idle.length,scenes:act.length,lim:Math.round(lim),...o}}}}

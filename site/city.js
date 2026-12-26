@@ -32,6 +32,8 @@ import * as device from './device.js';
 import {PL,G,AR} from './places.js';
 import {createApi} from './city-api.js';
 import {CREDITS} from './credits.js';
+import {createMarkers} from './marker.js';
+import {createAthan} from './athan.js';
 
 const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,rest=()=>new Promise(r=>setTimeout(r)),
 // a pause long enough for the page to redraw, so a phone can be turned while the city is being built
@@ -41,7 +43,7 @@ if(o.THREE&&o.THREE!==T)throw Error('loadCity: the three.js you passed is not th
 if(+T.REVISION!==170)console.warn('Cairo: made for three.js r170; r'+T.REVISION+' draws black surfaces (see docs/MODULE.md)');
 const {touch,weak,calm}=device,phone=o.phone??device.phone,say=(m,p)=>o.onProgress&&o.onProgress(m,p),want0=o.districts;
 setBase(o.base);
-const ev=new Map(),emit=n=>{for(const f of ev.get(n)||[])try{f()}catch(e){console.error(e)}},on=(n,f)=>{let a=ev.get(n);if(!a)ev.set(n,a=[]);a.push(f);return()=>{const i=a.indexOf(f);if(i>=0)a.splice(i,1)}},subs=[],gone=[],theirs=new Set(),camStat={calls:0,triangles:0},shStat={calls:0,triangles:0},shNow={calls:0,triangles:0};
+const ev=new Map(),emit=(n,...a)=>{for(const f of ev.get(n)||[])try{f(...a)}catch(e){console.error(e)}},on=(n,f)=>{let a=ev.get(n);if(!a)ev.set(n,a=[]);a.push(f);return()=>{const i=a.indexOf(f);if(i>=0)a.splice(i,1)}},subs=[],theirs=new Set(),camStat={calls:0,triangles:0},shStat={calls:0,triangles:0},shNow={calls:0,triangles:0};
 if(o.on)for(const k in o.on)on(k,o.on[k]);DEV.mid=phone&&!touch?.85:0;
 const R=o.renderer,cam=o.camera;if(cam.far<24000){cam.far=24000;cam.updateProjectionMatrix()}
 let pr=Math.min(devicePixelRatio,phone?1.6:2);R.setPixelRatio(pr);R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=1.4;
@@ -125,6 +127,10 @@ const meshes=[],drop=t=>{for(const b of t.list)WL.delete(b);S.remove(t.m);t.m.ge
 await breath();for(let i=0;i<BL.length;i++)reg(i);
 // a solid that arrives later (the landmarks, Giza): drawn or not, it is registered, and whoever listens is told
 const addB=b=>{BL.push(b);reg(BL.length-1);if(subs.length){const s=api.solidOf(BL.length-1);for(const f of subs)try{f([s])}catch(e){console.error(e)}}};
+// buildings taken away again (tiles that unload): every question stops seeing them, the drawn tile is rebuilt without them, and onSolidsRemoved listeners get their solids
+const removeB=list=>{const t=[];for(const b of list){const o=b*4;if(box[o]>box[o+2])continue;t.push([b,Math.floor((box[o]+box[o+2])/2/TILE)+','+Math.floor((box[o+1]+box[o+3])/2/TILE)])}
+ for(const [b,k] of t){const q=tiles.get(k);if(q){const i=q.list.indexOf(b);if(i>=0){q.list.splice(i,1);if(q.m)drop(q)}}const s=SRC[BL[b][1]];if(BL[b][5]!==9&&cnt[s]>0)cnt[s]--}
+ return api.unload(t.map(q=>q[0]))};
 const inRing=(r,x,y)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!==(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const inBuilding=(x,y,not=-1)=>{const a=grid.get(gk(Math.floor(x/GRID)+2000,Math.floor(y/GRID)+2000));if(!a)return-1;for(const b of a){const o=b*4;if(b!==not&&x>box[o]&&y>box[o+1]&&x<box[o+2]&&y<box[o+3]&&inRing(BL[b][4][0],x*10,y*10)&&!BL[b][4].slice(1).some(h=>inRing(h,x*10,y*10)))return b}return-1};
 // what each wall faces: 0 a street, 1 a narrow gap or courtyard, 2 the house next door
@@ -202,7 +208,10 @@ let dirty=3,riding=false,flying=false,moto=null,bird=null,rider=null;const C=a=>
 let envAt=0,envT=null;const env=X.reflections(R,U),shiny=[];const reflect=()=>{envT=env(C(0xa08d70).multiplyScalar(.10+.80*Math.max(0,1-U.uNight.value)));S.environment=envT;S.environmentIntensity=.70+U.uNight.value*.25};
 // the sun rises and sets when it really does in Cairo today
 const sunT=(()=>{const d=new Date,p=prayerTimes(d.getFullYear(),d.getMonth()+1,d.getDate()),noon=p.dhuhr-1/60;return[2*noon-p.maghrib,p.maghrib]})();
-const setTime=h=>{clock.hour=h;const a=Math.PI*(h-sunT[0])/(sunT[1]-sunT[0]),e=Math.sin(a),day=smooth(e,-.05,.35),nt=1-smooth(e,-.12,.12);
+// the call to prayer, as an event ('athan') that follows the city's clock; no sound here
+let pt=null;const prayerToday=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()).split('-').map(Number),k=p.join();if(!pt||pt.k!==k)pt={k,t:prayerTimes(...p)};return pt.t};
+const athan=createAthan({times:prayerToday,emit});onF.push(()=>athan.tick(lastDt));
+const setTime=h=>{clock.hour=h;athan.set(h);const a=Math.PI*(h-sunT[0])/(sunT[1]-sunT[0]),e=Math.sin(a),day=smooth(e,-.05,.35),nt=1-smooth(e,-.12,.12);
  sunDir.copy(e>0?new T.Vector3(Math.cos(a),e*.9+.04,.55):new T.Vector3(.5,.7,.5)).normalize();U.uSun.value.copy(e>-.1?new T.Vector3(Math.cos(a),e*.9,.55):new T.Vector3(0,-1,0));
  mixc(sun.color,0xff8a3c,0xffeed8,Math.pow(day,.7));if(e<=0)sun.color.set(0xa9b8e0);sun.intensity=e>0?.7+day*3.5:.28;
  mixc(hemi.color,0x9a93b4,0xc2d3ea,day);hemi.groundColor.set(0xb8996c);hemi.intensity=.5+day*.72;if(nt>.5){hemi.color.set(0x7d86a6);hemi.groundColor.set(0x978263);hemi.intensity=1.}hemi.intensity*=.16+nt*.5;sun.intensity*=1.12;
@@ -256,19 +265,29 @@ if(warm){reflect();envAt=1;await breath();if(post)post.warm(warm);life.show(fals
 const api=createApi({T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get,L});
 await api.load().catch(e=>console.error(e));
 frame(.016,F,cam);render();await breath();warm?.rest();SP.reset();
-let audio=null,disposed=false;
+let audio=null,hostCtx=null,hostOut=null,disposed=false;
+// the city's own sound (ambience, horns, the call to prayer): only when asked for, and it starts on the first gesture on the page
+const snd=o.sound?initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>null,riding:()=>false,hour:()=>clock.hour,share:()=>.7,host:true}):null;if(snd)onF.push(snd.frame);
+const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(()=>markers.tick(performance.now()/1e3));
 const stats=()=>({camera:{...camStat},shadow:{...shStat}});
 const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
  origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:CREDITS,
- onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved(f){gone.push(f);return()=>{const i=gone.indexOf(f);if(i>=0)gone.splice(i,1)}},
+ onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved:api.onSolidsRemoved,
+ // for a host's game: people and traffic. Coordinates in metres, x east, z south
+ keepClear(x,z,r){const k=life.keepClear(x,-z,r);return{move:(nx,nz,nr)=>k.move(nx,-nz,nr),remove:k.remove}},
+ addPerson({x,z,heading=0,look}={}){const p=life.addPerson({x,y:-z,heading,look});return{move:(nx,nz,hd)=>p.move(nx,-nz,hd),face:p.face,remove:p.remove}},
+ react:(x,z,r,kind)=>life.react(x,-z,r,kind),
+ marker:o=>markers.add(o),
  setTime,shade:(m,x={})=>shade(m,'',x.instanced?'vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;':wp,'',''),
  frame,render,beat:now=>SP.beat(now),resize:size,addToPost:ob=>{theirs.add(ob);S.add(ob);return ob},stats,
  get quality(){return qual},setQuality:setQ,on,
- get audio(){if(!audio){const Ctx=window.AudioContext||window.webkitAudioContext,context=new Ctx({latencyHint:'balanced'}),output=context.createGain();output.connect(context.destination);audio={context,output}}return audio},
- dispose(){if(disposed)return;disposed=true;emit('dispose');for(const ch of[...S.children])if(!pre.has(ch)&&!theirs.has(ch)){S.remove(ch);ch.traverse(q=>{q.geometry&&q.geometry.dispose&&q.geometry.dispose();const m=q.material;for(const x of Array.isArray(m)?m:m?[m]:[]){for(const k in x){const v=x[k];if(v&&v.isTexture)v.dispose()}x.dispose&&x.dispose()}})}
-  post&&post.dispose&&post.dispose();T.Frustum.prototype.intersectsObject=io0;delete S.updateMatrixWorld;R.shadowMap.render=sm0;S.fog=fog0;S.environment=null;if(envT)envT.dispose&&envT.dispose();if(audio)audio.context.close().catch(()=>{})}};
+ // context and output are made when first asked for (a context made before a gesture is born suspended); setVolume and mute are for the city's own sound and make nothing
+get audio(){if(!audio){const mk=()=>{if(!hostCtx){const Ctx=window.AudioContext||window.webkitAudioContext;hostCtx=new Ctx({latencyHint:'balanced'});hostOut=hostCtx.createGain();hostOut.connect(hostCtx.destination)}};audio={get context(){mk();return hostCtx},get output(){mk();return hostOut},setVolume:v=>{snd&&snd.setVolume(v)},mute:m=>{snd&&snd.mute(m)},get volume(){return snd?snd.volume:1},get muted(){return snd?snd.muted:false}}}return audio},
+ near:(x,z,r)=>life.around(x,-z,r),
+ dispose(){if(disposed)return;disposed=true;athan.stop();if(snd)snd.dispose();emit('dispose');for(const ch of[...S.children])if(!pre.has(ch)&&!theirs.has(ch)){S.remove(ch);ch.traverse(q=>{q.geometry&&q.geometry.dispose&&q.geometry.dispose();const m=q.material;for(const x of Array.isArray(m)?m:m?[m]:[]){for(const k in x){const v=x[k];if(v&&v.isTexture)v.dispose()}x.dispose&&x.dispose()}})}
+  post&&post.dispose&&post.dispose();T.Frustum.prototype.intersectsObject=io0;delete S.updateMatrixWorld;R.shadowMap.render=sm0;S.fog=fog0;S.environment=null;if(envT)envT.dispose&&envT.dispose();if(hostCtx)hostCtx.close().catch(()=>{})}};
 // what the game, which lives on the same pieces, may reach: not part of the interface, and free to change
-city.core={S,R,cam,spires,U,L,BL,BASE,box,grid,gk,GRID,ST,world,life,TRS,BS,BR,tq,gez,AD:world.ads,LT,gem,tiles,meshes,mons,onF,shiny,land,cnt,gy,inBuilding,onLand,shade,wp,get,rest,breath,stream,hemi,sun,sunDir,
+city.core={removeB,S,R,cam,spires,U,L,BL,BASE,box,grid,gk,GRID,ST,world,life,TRS,BS,BR,tq,gez,AD:world.ads,LT,gem,tiles,meshes,mons,onF,shiny,land,cnt,gy,inBuilding,onLand,shade,wp,get,rest,breath,stream,hemi,sun,sunDir,
  lmW,mergeGeometries,nearAdd,flatFor,flatGeo,bank,domes,TQ,treeD,X,
  get post(){return post},get giza(){return giza},get more(){return more},get SP(){return SP},get warm(){return warm},get marks(){return marks},get lite(){return lite},get oops(){return oopsN},get scl(){return scl},get dyn(){return dyn},set dyn(v){dyn=v;if(!v)life.lighten()},get expo(){return expo},set expo(v){expo=v},get drawn(){return drawn},get tick(){return tick},
  redraw:(sh=true,e=false)=>{if(sh)shR=0;if(e)envAt=0;dirty=3},weak,touch,phone,calm};

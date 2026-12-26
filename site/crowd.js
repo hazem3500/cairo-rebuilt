@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {pack,sendPack,rg,ri} from './lod.js';
 import {initGround,NBR,RAMP} from './plaza.js';
-import {initGather} from './gather.js';
+import {initGather,NG,NH} from './gather.js';
 const V3=(x,y,z)=>new T.Vector3(x,y,z),ANC=7,CAP=28,EYE=29,GRIP=30,GLASS=31,PHONE=32,TORSO=33,TEL=34;
 // people a phone leaves out: near doubles of others, so the look of the street stays the same
 const LITE=new Set(['bob','track','khaki','white','gal3','longcardi','office','boy2']);
@@ -331,10 +331,10 @@ const KIND={vendor:'v',seller:'v',vend:'v',customer:'q',queue:'q',buyer:'q',stan
    else{if(o.op&&!o.play)opc++;sense(o);if(o.out){const q=o.out,dx=q[0]-o.px,dy=q[1]-o.py,l=Math.hypot(dx,dy),st=Math.min(l,1.6*dt);q[2]-=dt;if(l>.02){o.px+=dx/l*st;o.py+=dy/l*st;ang(o,Math.atan2(dx,-dy),dt*3.4)}mv=st;if(l<.05||q[2]<0){o.out=null;if(o===L&&!e.br&&!o.play)settle(o)}}
     else{mv=(o.play?kick(o,e,dt):o===L?lead(o,dt):tag(o,L,dt))+shove(o,E[o.e],dt)+apart(o,E[o.e],dt);
      if((cs+i)%3===0||o.ver!==ver||fr){o.ver=ver;const e=E[o.e];if(still1(o,e,o.px,o.py,.05)){const q=wayOut(o,e);if(q){if(fr||fdOf(o,D,far)<=.02||unseen(o.px,o.py,.6,1.9)){o.px=q[0];o.py=q[1]}else o.out=q}else if(!o.play&&o.g.every(m=>!(m.e>=0)||unseen(m.px,m.py,.6,1.9))){if(o===L)for(const m of o.g)off(m);else off(o);continue}}else o.tight=still1(o,e,o.px,o.py,.27)}}
-    o.sp+=(mv/dt-o.sp)*Math.min(1,dt*6);o.tw-=dt;const w=o.cr===2?'look':o.sp<.14?(o.hand==='walkbag'?'bag':o.hand==='walktel'?'tel':o.rest>0?o.ra||(o.slot?'talk1':'listen'):'idle'):gait(o,Math.min(o.sp,o.v0*1.2));if(C.name(i)!==w&&C.mx[i]<=0&&(o.tw<0||o.sp<.14||o.sp>.3&&!C.kinds[C.kind[i]].stride[C.name(i)])){o.tw=.7;const was=C.kinds[C.kind[i]].stride[C.name(i)]&&C.kinds[C.kind[i]].stride[w];C.play(i,w,was?C.ta[i]:w==='look'?0:undefined)}if(o.cr===3)crossing.push(o)}
+    if(o.rx>0){o.rx-=dt;if(mv<.01&&!o.out)ang(o,o.rxa,dt*5)}o.sp+=(mv/dt-o.sp)*Math.min(1,dt*6);o.tw-=dt;const w=o.cr===2||o.rx>0&&o.sp<.14?'look':o.sp<.14?(o.hand==='walkbag'?'bag':o.hand==='walktel'?'tel':o.rest>0?o.ra||(o.slot?'talk1':'listen'):'idle'):gait(o,Math.min(o.sp,o.v0*1.2));if(C.name(i)!==w&&C.mx[i]<=0&&(o.tw<0||o.sp<.14||o.sp>.3&&!C.kinds[C.kind[i]].stride[C.name(i)])){o.tw=.7;const was=C.kinds[C.kind[i]].stride[C.name(i)]&&C.kinds[C.kind[i]].stride[w];C.play(i,w,was?C.ta[i]:w==='look'?0:undefined)}if(o.cr===3)crossing.push(o)}
    const e1=E[o.e];C.step(i,dt,mv,o.h);const z1=o.fz!==undefined?o.fz:e1.br?at(e1,Math.max(0,Math.min(e1.len,project(e1,o.px,o.py).s)))[2]+(e.br>1?.13:0):gy(o.px,o.py)+.1;o.z=o.z===undefined?z1:o.z+(z1-o.z)*Math.min(1,dt*6);const cd=Math.hypot(o.px-R2.cx,o.py-R2.cy,o.z-R2.cz);let fd=o.f*ramp(D,R2.R0)*ramp(cd,far)*clr(o.px,o.py,.8);if(o.spot&&(o.spot.cafe||o.spot.mine)){const t=Math.max(0,Math.min(1,(D/f1-.72)/.2));fd*=1-t}
    if(fd<=0){hide(C,i);hide(blob,i);continue}C.fd[i]=fd;place(C,i,o.px,o.z+.03+dz,-o.py,o.a,o.h);place(blob,i,o.px,o.z+.06,-o.py,0,.3*o.h*fd)}
-  const t2=prof?performance.now():0;gath.run(dt,X,Y,frG,Math.min(1,nP/NP/.7),far);if(prof)prof.push([t1-t0,t2-t1,performance.now()-t2]);return true};
+  const t2=prof?performance.now():0;gath.run(dt,X,Y,frG,Math.min(1,nP/NP/.7),far);if(prof)prof.push([t1-t0,t2-t1,performance.now()-t2]);hostStep(dt0);return true};
  const fdOf=(o,D,far)=>o.f*ramp(D,R2.R0)*ramp(Math.hypot(o.px-R2.cx,o.py-R2.cy,(o.z??0)-R2.cz),far);
  // drivers see people on the road early and ease off
  const giveWay=(c,sn,cs_,lim)=>{for(const o of crossing){const ax=o.px-c.px,ay=o.py-c.py,f=ax*sn+ay*cs_;if(f<1||f>32||Math.abs((o.z??c.pz)-c.pz)>3)continue;const l=ax*cs_-ay*sn,v=Math.max(o.sp,1),lv=(Math.sin(o.a)*cs_+Math.cos(o.a)*sn)*v,t=(f-2.5)/Math.max(c.v,1.5)+.6;let m=Math.abs(l);const t0=-l/(lv||1e-6);if(t0>0&&t0<t)m=0;else m=Math.min(m,Math.abs(l+lv*Math.min(t,3)));if(m<1.7)lim=Math.min(lim,Math.max(0,(f-5.4)*.5))}return lim};
@@ -345,4 +345,22 @@ const KIND={vendor:'v',seller:'v',vend:'v',customer:'q',queue:'q',buyer:'q',stan
   // no wall, water, bridge part or roadway within r of a point (only the map, not what stands in the street)
   clear:(X,Y,r=.5)=>{here(X,Y);for(let a=0;a<8;a++){const x1=X+Math.cos(a*.785)*r,y1=Y+Math.sin(a*.785)*r;if(G.wall(x1,y1)||G.road(x1,y1)||G.bits(x1,y1)&RAMP)return false}return!G.wall(X,Y)&&!G.road(X,Y)},
   road:(X,Y)=>{here(X,Y);return G.road(X,Y)},wall:(X,Y)=>{here(X,Y);return G.wall(X,Y)},line:G.line};
- return{tally,start,run,giveWay,refresh,ground:G,land:g=>{G.land(g);for(const e of E)e.rn=null},debug:on=>on?prof=[]:({prof,opN,opT:Math.round(opT),cellW,streetW,cells:cells.length,lines:lines.length,q:queue.length,spots:spots.length,games:games.map(g=>[g.on,g.x,g.y])}),get spots(){return spots},get crossing(){return crossing},get C(){return C},off,get gather(){return gath}}}
+ // ---- for a host page: people drawn with the same bodies and clothes, in slots of their own, who stand where the host puts them
+ const hosts=[],hfree=[...Array(NH).keys()].reverse(),WHO={man:'m',woman:'w',kid:'k',any:'any'};
+ const dress=h=>{if(!C||h.on)return;h.on=1;person(h.i,WHO[h.look]||'any',h);h.g=[h];h.hand='';C.acc[h.i]=h.worn;C.snap(h.i,'idle')};
+ const hostStep=dt=>{for(let n=hosts.length;n--;){const h=hosts[n];dress(h);if(!h.on)continue;
+   const mv=Math.hypot(h.px-h.lx,h.py-h.ly);h.lx=h.px;h.ly=h.py;if(h.go&&mv>.04)h.ta=Math.atan2(h.px-h.ox,-(h.py-h.oy));if(mv>.04){h.ox=h.px;h.oy=h.py}
+   ang(h,h.ta,dt*8);h.sp+=(mv/dt-h.sp)*Math.min(1,dt*6);const wnt=h.sp>(h.walking?.12:.25)?gait(h,Math.min(h.sp,h.v0*1.2)):'idle';h.walking=wnt!=='idle';if(C.name(h.i)!==wnt&&C.mx[h.i]<=0)C.play(h.i,wnt);C.step(h.i,dt,mv,h.h);
+   const g=gy(h.px,h.py),z1=w.bridges?w.bridges.deck(h.px,h.py,g+1.5,g)+.1:g+.1;h.z=h.z===undefined?z1:h.z+(z1-h.z)*Math.min(1,dt*6);
+   h.f=Math.max(0,Math.min(1,h.f+(h.dying?-dt:dt)/.4));if(h.dying&&h.f<=0){hide(C,h.i);hide(blob,h.i);C.fd[h.i]=0;C.acc[h.i]=0;hosts.splice(n,1);hfree.push(h.i-NP-NG(phone));continue}
+   C.fd[h.i]=h.f;place(C,h.i,h.px,h.z+.03,-h.py,h.a,h.h);place(blob,h.i,h.px,h.z+.06,-h.py,0,.3*h.h*h.f)}};
+ const addPerson=({x,y,heading=0,look='any'})=>{if(!hfree.length)throw new Error('addPerson: no free place for another person (at most '+NH+')');const i=NP+NG(phone)+hfree.pop(),h={i,px:x,py:y,lx:x,ly:y,ox:x,oy:y,a:heading,ta:heading,sp:0,f:0,go:1,walking:false,look,e:0,z:undefined,on:0};hosts.push(h);C&&C.fd&&(C.fd[i]=0);
+  return{move(nx,ny,hd){if(h.dying)return;h.px=nx;h.py=ny;if(hd!==undefined){h.ta=hd;h.go=0}else h.go=1},face(hd){if(h.dying)return;h.ta=hd;h.go=0},remove(){h.dying=1}}};
+ // a horn, a bell or a fright at (X, Y): people who stand look that way, people near it step aside
+ const RX={horn:{look:1.8,aside:.5,away:1.8},bell:{look:2.2,aside:0,away:0},scare:{look:1.2,aside:1,away:3.2}};
+ const react=(X,Y,r,kind)=>{const k=RX[kind]||RX.horn;let n=0;for(let i=0;i<NP;i++){const o=P[i];if(!(o.e>=0)||o.play||o.cr===3||o.spot)continue;const dx=o.px-X,dy=o.py-Y,d=Math.hypot(dx,dy);if(d>r)continue;n++;o.rxa=Math.atan2(-dx,dy);o.rx=k.look+rnd(0,.8);o.tw=-1;
+   if(d<r*k.aside&&!o.out){const u=d>.05?[dx/d,dy/d]:[1,0];for(const [a,b] of[[u[0],u[1]],[-u[1],u[0]],[u[1],-u[0]]]){const tx=o.px+a*k.away,ty=o.py+b*k.away;if(!still1(o,E[o.e],tx,ty,.3)){o.out=[tx,ty,2.5];break}}}}return n};
+ // the people who are there now (not the host's own), as a host page sees them
+ const around=(X,Y,r)=>{const out=[],seen=new Set(),put=o=>{if(seen.has(o)||!(o.e>=0)||!(o.f>.05))return;seen.add(o);if(Math.hypot(o.px-X,o.py-Y)<=r)out.push({x:o.px,y:o.z??gy(o.px,o.py),z:-o.py,heading:o.a||0,speed:o.sp||0,kid:!!o.kid})};for(let i=0;i<NP;i++)put(P[i]);if(gath)for(const s of gath.act)for(const o of s.who||[])put(o);return out};
+ const evict=fn=>{for(let i=0;i<NP;i++){const o=P[i];if(o.e>=0&&fn(o.px,o.py))for(const m of o.g)off(m)}if(gath)gath.evict(fn)};
+ return{hosts,addPerson,react,around,evict,tally,start,run,giveWay,refresh,ground:G,land:g=>{G.land(g);for(const e of E)e.rn=null},debug:on=>on?prof=[]:({prof,opN,opT:Math.round(opT),cellW,streetW,cells:cells.length,lines:lines.length,q:queue.length,spots:spots.length,games:games.map(g=>[g.on,g.x,g.y])}),get spots(){return spots},get crossing(){return crossing},get C(){return C},off,get gather(){return gath}}}
