@@ -1,0 +1,1099 @@
+{
+  "about": "Districts: where they are (OSM neighbourhood polygons, or hand-drawn where OSM has none), when they were built, and what their buildings look like. Read first to last: a building takes the first district whose border holds it; one outside every border takes the district whose border is nearest within 300 m, else \"other\". See corrections/README.md. Colours, roofs, heights and fill are our reading of the cited descriptions, not measurements; real OSM tags (height, levels, roof:shape, building:colour, building:material, roof:colour) always win over them, and measured heights are never changed.",
+  "districts": [
+    {
+      "id": "gezira",
+      "name": "Gezira",
+      "ar": "الجزيرة",
+      "style": "villa",
+      "era": "1860s to 1960s: the khedive's palace garden, then the sports club, the racecourse and the exhibition grounds",
+      "about": "The southern two thirds of Gezira island are sports grounds and public gardens, with few buildings and those big and low: the Opera, the museums, the club.",
+      "sources": [
+        {
+          "title": "Zamalek",
+          "url": "https://en.wikipedia.org/wiki/Zamalek",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          42409050
+        ],
+        "north": 30.0535,
+        "note": "OSM island outline, cut at 30.0535 N (just south of where Zamalek's streets begin) by hand"
+      },
+      "walls": [
+        "#e6dcc6",
+        "#d9ccb2",
+        "#ece4d2"
+      ],
+      "roof": "#b9a98c",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.9,
+        "hipped": 0.1
+      },
+      "height": [
+        8,
+        16
+      ],
+      "fill": 0.2,
+      "rows": 1
+    },
+    {
+      "id": "zamalek",
+      "name": "Zamalek",
+      "ar": "الزمالك",
+      "style": "villa",
+      "era": "Early 20th century: villas and mansions, many in Art Deco, later apartment blocks; the northern third of the island",
+      "about": "A residential and diplomatic quarter in the northern third of Gezira, with at least 52 embassies and consulates, many in what is left of its early 20th century villas and mansions, many of them Art Deco.",
+      "sources": [
+        {
+          "title": "Zamalek",
+          "url": "https://en.wikipedia.org/wiki/Zamalek",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          42409050
+        ],
+        "note": "OSM island outline; Gezira (listed first) takes the part south of 30.0535 N"
+      },
+      "walls": [
+        "#f4ecdc",
+        "#ece1cb",
+        "#e6d8c0",
+        "#f7f1e4"
+      ],
+      "roof": "#a9654b",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.7,
+        "hipped": 0.25,
+        "pyramidal": 0.05
+      },
+      "height": [
+        12,
+        34
+      ],
+      "fill": 0.85,
+      "rows": 1
+    },
+    {
+      "id": "manial",
+      "name": "Manial and Roda Island",
+      "ar": "المنيل والروضة",
+      "style": "villa",
+      "era": "19th to early 20th century: palaces and villas among gardens, then apartment blocks along the river",
+      "about": "An island on the Nile, once the village of Manial, urbanised from the 19th century; the Manial Palace stands in its gardens.",
+      "sources": [
+        {
+          "title": "Roda Island",
+          "url": "https://en.wikipedia.org/wiki/Roda_Island",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          24763856,
+          24685098,
+          200946548
+        ],
+        "note": "OSM island outline; the two small islands south of Roda (Geziret el Dahab and Geziret Ben Al Bahren) are listed with it"
+      },
+      "walls": [
+        "#ece0c8",
+        "#e0d2b6",
+        "#d6c7a9"
+      ],
+      "roof": "#a9654b",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.7,
+        "hipped": 0.3
+      },
+      "height": [
+        10,
+        26
+      ],
+      "fill": 0.8,
+      "rows": 1
+    },
+    {
+      "id": "downtown",
+      "name": "Downtown (Khedival Cairo)",
+      "ar": "وسط البلد",
+      "style": "khedivial",
+      "era": "1860s to 1930s: laid out for Khedive Ismail by French architects on a grid of broad streets; Beaux-Arts and Moorish Revival facades",
+      "about": "The 19th century western expansion of Cairo, designed by French architects for Khedive Ismail with broad gridded streets and European-style buildings; its Qasr El Nil Street is lined with Beaux-Arts and Egyptian-Islamic-Moorish Revival buildings.",
+      "sources": [
+        {
+          "title": "Downtown Cairo",
+          "url": "https://en.wikipedia.org/wiki/Downtown_Cairo",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          711676941,
+          702835305,
+          702835308,
+          702835309,
+          711720099,
+          777957183,
+          715352318
+        ],
+        "note": "Neighbourhood polygons Al Ismalia, Bab El Louk, El Fawala, El Saha, Maarouf, Sharkas and El A'shmawy"
+      },
+      "walls": [
+        "#efdcb8",
+        "#e4c99a",
+        "#f3e6c9",
+        "#dcc08e"
+      ],
+      "roof": "#b8a88c",
+      "material": "stone",
+      "roofs": {
+        "flat": 0.88,
+        "hipped": 0.12
+      },
+      "height": [
+        20,
+        34
+      ],
+      "fill": 1,
+      "rows": 2
+    },
+    {
+      "id": "garden-city",
+      "name": "Garden City",
+      "ar": "جاردن سيتي",
+      "style": "deco",
+      "era": "Early 20th century: a private development loosely based on the English garden city movement; villas and mansions, now embassies, with later apartment towers",
+      "about": "Planned by private investors in the early 20th century with curving streets and gardens; a quiet, upscale quarter between Qasr al-Ayni Street and the Nile Corniche, home to several embassies. It also covers the Qasr al-Dubara shiakha to the north.",
+      "sources": [
+        {
+          "title": "Garden City, Cairo",
+          "url": "https://en.wikipedia.org/wiki/Garden_City,_Cairo",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          707036948,
+          711652853,
+          711671305
+        ],
+        "note": "Neighbourhood polygons Garden City, Qasr Al Doubara and El Dawadin"
+      },
+      "walls": [
+        "#f1e4cb",
+        "#e9d3b0",
+        "#f4ead6",
+        "#e2cfae"
+      ],
+      "roof": "#a9654b",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.55,
+        "hipped": 0.35,
+        "pyramidal": 0.1
+      },
+      "height": [
+        14,
+        36
+      ],
+      "fill": 0.9,
+      "rows": 1
+    },
+    {
+      "id": "abdeen",
+      "name": "Abdeen",
+      "ar": "عابدين",
+      "style": "plaster",
+      "era": "1860s onward: grew around Abdeen Palace (built 1863 to 1874 for Khedive Ismail); European-style blocks and older lanes",
+      "about": "The district of Abdeen Palace, part of Khedival Cairo to the west of Historic Cairo.",
+      "sources": [
+        {
+          "title": "Abdeen Palace",
+          "url": "https://en.wikipedia.org/wiki/Abdeen_Palace",
+          "licence": "CC BY-SA 4.0"
+        },
+        {
+          "title": "Downtown Cairo",
+          "url": "https://en.wikipedia.org/wiki/Downtown_Cairo",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          715041208,
+          714998626,
+          714998625,
+          714998627,
+          710670460,
+          710670459,
+          706678288,
+          715024327
+        ],
+        "note": "Neighbourhood polygons Rahbet Aabdin, Ghit Al E'eda, Al Lwaa' Amin Al Sherif, Al Manasrah, El Balaksa, El Sheikh Abd Allah, Taht Al Rabaa and El Amry"
+      },
+      "walls": [
+        "#dbc19a",
+        "#e4cca4",
+        "#cdb08a",
+        "#d6bb92"
+      ],
+      "roof": "#b4a283",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.85,
+        "hipped": 0.15
+      },
+      "height": [
+        15,
+        28
+      ],
+      "fill": 1,
+      "rows": 2
+    },
+    {
+      "id": "bulaq",
+      "name": "Bulaq",
+      "ar": "بولاق",
+      "style": "brick",
+      "era": "From the 15th century, when it became Cairo's main river port; later workshops and printing presses, and dense working-class housing",
+      "about": "A dense district of small workshops (printing, metalworking, machine shops) with a working-class population that grew in the 19th century; north of it are newer industrial plants.",
+      "sources": [
+        {
+          "title": "Boulaq",
+          "url": "https://en.wikipedia.org/wiki/Boulaq",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          712025232,
+          712025229,
+          712025234,
+          777957181,
+          712025233,
+          712025230,
+          704286400,
+          777957182,
+          708804991,
+          708804992,
+          712025231,
+          715047151,
+          708553280,
+          707332460,
+          712103814,
+          708025439,
+          715019525,
+          702241815,
+          703085173,
+          778270427,
+          711949425
+        ],
+        "note": "Twenty-one neighbourhood polygons between the corniche and the Ramses district, Abo El A'ela to Geziret Badran"
+      },
+      "walls": [
+        "#b4654a",
+        "#a35a40",
+        "#c47a58",
+        "#9f5f48"
+      ],
+      "roof": "#a89478",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        14,
+        26
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "islamic",
+      "name": "Islamic Cairo",
+      "ar": "القاهرة الإسلامية",
+      "style": "brick",
+      "era": "From 969: Fatimid, Ayyubid, Mamluk and Ottoman Cairo, with the great Mamluk monuments and the dense lanes between them",
+      "about": "The medieval city from the Muslim conquest to Khedive Ismail's expansion: the walled old city, the area around the Citadel, with Mamluk religious and funerary complexes and the souqs along the old main avenue. It is one of the most overcrowded parts of the city.",
+      "sources": [
+        {
+          "title": "Islamic Cairo",
+          "url": "https://en.wikipedia.org/wiki/Islamic_Cairo",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          712064852,
+          712064853,
+          708908345,
+          709581114,
+          709569048,
+          709569049,
+          709569050,
+          710640473,
+          712051496,
+          709581012,
+          710697640,
+          711082249,
+          705125321,
+          715044074,
+          711063018,
+          706603259,
+          709695830,
+          715342902,
+          711293732,
+          712001441,
+          706373038,
+          706398108,
+          706600500,
+          715303319,
+          706331830,
+          1065681332,
+          711968070,
+          709300098,
+          715061165,
+          711292613,
+          711399636,
+          710683774,
+          711077232,
+          712019154,
+          715072118,
+          711986891,
+          778226947,
+          711986892,
+          712056708,
+          711986890,
+          712020118,
+          714992054,
+          709669043
+        ],
+        "note": "Neighbourhood polygons of the old walled city, Darb al-Ahmar, the Citadel foot and the Khalifa quarter, 43 in all"
+      },
+      "walls": [
+        "#b4654a",
+        "#a8603f",
+        "#b9704f",
+        "#9f5f48",
+        "#c4a67c",
+        "#b8996d"
+      ],
+      "roof": "#aa9068",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        10,
+        20
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "sayyida",
+      "name": "Sayyida Zeinab",
+      "ar": "السيدة زينب",
+      "style": "plaster",
+      "era": "19th and 20th century: dense housing around the mosque of Sayyida Zeinab, between Khedival Cairo and the old city; plaster and brick apartment blocks",
+      "about": "A dense, mostly 19th and 20th century residential area south of Khedival Cairo and Garden City; Wikipedia notes the protected Khedival Cairo extends south to Sayeda Zeinab.",
+      "sources": [
+        {
+          "title": "Downtown Cairo",
+          "url": "https://en.wikipedia.org/wiki/Downtown_Cairo",
+          "licence": "CC BY-SA 4.0"
+        },
+        {
+          "title": "Islamic Cairo",
+          "url": "https://en.wikipedia.org/wiki/Islamic_Cairo",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          478776608,
+          708795681,
+          478776609,
+          478776607,
+          478776610,
+          708280032,
+          707001680,
+          710984321,
+          712026776,
+          710629510,
+          711076816,
+          711076817,
+          710629511,
+          715311563,
+          712026777,
+          715014485,
+          702846367,
+          702846366,
+          710695667,
+          708764828,
+          709164084,
+          778205004,
+          707036947
+        ],
+        "note": "Neighbourhood polygons Sayeda to Zenhom, Al Ensha and Al Mounira, Sonkor, Darb El Gamamiz and the housing estates"
+      },
+      "walls": [
+        "#d1a67e",
+        "#c49670",
+        "#d8b48c",
+        "#b98764"
+      ],
+      "roof": "#a89478",
+      "material": "plaster",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        14,
+        24
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "dokki",
+      "name": "Dokki and Agouza",
+      "ar": "الدقي والعجوزة",
+      "style": "modern",
+      "era": "From the 1930s: royal and waqf farmland turned into planned suburbs, then Mohandessin's 1950s housing cooperatives; mid-rise concrete blocks",
+      "about": "Former royal and waqf (endowment) estates with villages like Awlad Allam, Bein al-Sarayat and Dayr al-Nahya; from the 1930s the Ministry of Awqaf planned a new suburb here, and Agouza is mostly known as Mohandessin, a 1950s planned community.",
+      "sources": [
+        {
+          "title": "Dokki",
+          "url": "https://en.wikipedia.org/wiki/Dokki",
+          "licence": "CC BY-SA 4.0"
+        },
+        {
+          "title": "Agouza",
+          "url": "https://en.wikipedia.org/wiki/Agouza",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          723745381,
+          98343228,
+          724053406,
+          723788226,
+          725069165,
+          724736456,
+          725784181,
+          723170455,
+          723080980,
+          721664055,
+          724874903,
+          719673271
+        ],
+        "note": "Neighbourhood polygons of the west bank: Al Agouza, Soliman Gohar, First, Al Orman, Al Hoteya and the Awqaf estates"
+      },
+      "walls": [
+        "#b4b3ab",
+        "#c3bfb0",
+        "#a7aeb0",
+        "#cfcbbd"
+      ],
+      "roof": "#9a9588",
+      "material": "concrete",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        22,
+        45
+      ],
+      "fill": 0.9,
+      "rows": 1
+    },
+    {
+      "id": "ramses",
+      "name": "Ramses and Azbakeya",
+      "ar": "رمسيس والأزبكية",
+      "style": "plaster",
+      "era": "19th and early 20th century: the area north and east of Khedival Cairo around Azbakeya and the station, plastered apartment blocks and workshops",
+      "about": "Neighbours Downtown Cairo to the north-east (Azbakeya) with 19th century street grids and mixed housing, workshops and markets.",
+      "sources": [
+        {
+          "title": "Boulaq",
+          "url": "https://en.wikipedia.org/wiki/Boulaq",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          715471032,
+          701126821,
+          701126822,
+          703156249,
+          715091896,
+          715331386,
+          715352316,
+          715352317,
+          715399945,
+          704372303,
+          704372302,
+          715383597,
+          703344909,
+          702400844,
+          702400845,
+          702400843,
+          708785402,
+          708785401,
+          702214986,
+          704372305,
+          704372304,
+          702214985,
+          715090987,
+          715333441,
+          707061263,
+          715455400,
+          708322001,
+          708322002,
+          715708525,
+          708489694,
+          715293607,
+          711978275,
+          707288091,
+          721156804,
+          706444008,
+          776787263,
+          702497450,
+          704795982,
+          712074894
+        ],
+        "note": "Neighbourhood polygons north and north-east of Downtown: El Fagala, Orabi Al Tawfikeya, Al Daher, Kom Al El Sheikh Salama, Al Sakakeni and the rest"
+      },
+      "walls": [
+        "#d6bd92",
+        "#c9aa82",
+        "#dcc9a6",
+        "#c2a07a"
+      ],
+      "roof": "#a89478",
+      "material": "plaster",
+      "roofs": {
+        "flat": 0.95,
+        "hipped": 0.05
+      },
+      "height": [
+        16,
+        30
+      ],
+      "fill": 1,
+      "rows": 2
+    },
+    {
+      "id": "nazlet",
+      "name": "Nazlet El-Semman",
+      "ar": "نزلة السمان",
+      "style": "plaster",
+      "era": "Late 20th century: a village at the foot of the plateau, now streets of small hotels, shops and houses facing the pyramids",
+      "about": "The Al-Haram (Pyramids) district is one of Giza's nine districts, close-packed at the plateau's foot.",
+      "sources": [
+        {
+          "title": "Giza",
+          "url": "https://en.wikipedia.org/wiki/Giza",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          98388930,
+          1552519043,
+          718425282,
+          725142016
+        ],
+        "note": "Four OSM neighbourhood polygons at the foot of the plateau: Nazlet Al Siman, Nazlet al Sisi, Nazelet Al Batran, Kafr Nassar"
+      },
+      "walls": [
+        "#cdbd9e",
+        "#bfae8e",
+        "#d6c8aa"
+      ],
+      "roof": "#8f8672",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        9,
+        18
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "haram",
+      "name": "Haram and Faisal",
+      "ar": "الهرم وفيصل",
+      "style": "plaster",
+      "era": "Late 20th century onward: the long built-up strip of Faisal and Haram streets, mostly unplanned blocks of brick and concrete",
+      "about": "Al-Haram is one of Giza's nine districts and among the most crowded, with 659,305 people in the 2017 census.",
+      "sources": [
+        {
+          "title": "Giza",
+          "url": "https://en.wikipedia.org/wiki/Giza",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          315157294,
+          724098296,
+          727277882,
+          725149025,
+          723528490,
+          719287210,
+          725892870,
+          721534701,
+          725365596,
+          724052172,
+          723768271,
+          716707613,
+          718977442
+        ],
+        "note": "Thirteen OSM neighbourhood polygons along Faisal and Haram streets west of Giza Square"
+      },
+      "walls": [
+        "#c6b79c",
+        "#b9a98b",
+        "#d0c2a6",
+        "#a89a80"
+      ],
+      "roof": "#8f8672",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        14,
+        30
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "plateau",
+      "name": "Giza Plateau",
+      "ar": "هضبة الجيزة",
+      "style": "plaster",
+      "era": "Bare limestone desert about 60 m above the sea, with the pyramids, the Sphinx and the old cemeteries",
+      "about": "A limestone plateau (Middle Eocene) above the Nile valley, with a steep edge to the east; it holds the Great Sphinx, the pyramids, queens' pyramids and cemeteries.",
+      "sources": [
+        {
+          "title": "Giza Plateau",
+          "url": "https://en.wikipedia.org/wiki/Giza_Plateau",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "hand",
+        "rings": [
+          [
+            [
+              29.9655,
+              31.118
+            ],
+            [
+              29.9655,
+              31.1385
+            ],
+            [
+              29.976,
+              31.1405
+            ],
+            [
+              29.987,
+              31.1385
+            ],
+            [
+              29.993,
+              31.133
+            ],
+            [
+              29.993,
+              31.118
+            ]
+          ]
+        ],
+        "note": "OSM has no polygon for the plateau; ringed by hand from the escarpment edge in the OSM outlines of the pyramids and Sphinx, to where the town starts"
+      },
+      "walls": [
+        "#d8c8a0",
+        "#cdbb90"
+      ],
+      "roof": "#b9a780",
+      "material": "plaster",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        4,
+        8
+      ],
+      "fill": 0.3,
+      "rows": 1
+    },
+    {
+      "id": "other",
+      "name": "Rest of the map",
+      "ar": "باقي الخريطة",
+      "style": "plaster",
+      "era": "Not in any district above",
+      "about": "Buildings outside every district border and more than 300 m from one.",
+      "sources": [],
+      "border": {
+        "source": "none"
+      },
+      "walls": [
+        "#d8b98c",
+        "#cfae82",
+        "#dcc8a2"
+      ],
+      "roof": "#a89478",
+      "material": "plaster",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        12,
+        26
+      ],
+      "fill": 0.8,
+      "rows": 1
+    },
+    {
+      "id": "old-cairo",
+      "name": "Old Cairo, Fustat and Roda's south",
+      "ar": "مصر القديمة والفسطاط",
+      "style": "brick",
+      "era": "From 641: Fustat, Egypt's first Muslim capital, beside the Roman Babylon fortress and the Coptic churches; today low and mid-rise brick and plaster blocks with tanneries and small workshops",
+      "about": "The historic area south of the old city that holds the Roman-era fortress, Coptic Cairo (the Hanging Church, the Coptic Museum, many churches) and the site of Fustat; few buildings remain from Fustat's days as a capital, and the modern district runs south to the Ring Road.",
+      "sources": [
+        {
+          "title": "Old Cairo",
+          "url": "https://en.wikipedia.org/wiki/Old_Cairo",
+          "licence": "CC BY-SA 4.0"
+        },
+        {
+          "title": "Coptic Cairo",
+          "url": "https://en.wikipedia.org/wiki/Coptic_Cairo",
+          "licence": "CC BY-SA 4.0"
+        },
+        {
+          "title": "Fustat",
+          "url": "https://en.wikipedia.org/wiki/Fustat",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          701035910,
+          990530550,
+          211855711,
+          708917288,
+          708917287,
+          703331980,
+          703331979,
+          711258159,
+          708482674,
+          712056707,
+          400425239,
+          989399681,
+          701261157
+        ],
+        "note": "Thirteen polygons: Ein El Seirah, Fostat, Fustat Village, the tanneries (Abo Al So'oud and Al Madabegh), Al Anwar, Al Kofour, Al Khokha (the Coptic Cairo shiakhas), Athr Al Nabi, Kom Ghorab, Al Dayoura, the old Ein Al Seirah housing, the Arabesque compound and Roda's south (Al Roda and Al Mekyas)"
+      },
+      "walls": [
+        "#c9a77c",
+        "#b8996d",
+        "#d2b48a",
+        "#b4654a",
+        "#a8603f"
+      ],
+      "roof": "#a89478",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        10,
+        22
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "muqattam",
+      "name": "Muqattam",
+      "ar": "المقطم",
+      "style": "modern",
+      "era": "1970s onward: a new town built on the Mokattam plateau above the old city, in rows of mid-rise concrete blocks",
+      "about": "The name of an Eastern Desert plateau and of the district built over it, in the southern area of Cairo, above the Citadel and Al-Azhar Park.",
+      "sources": [
+        {
+          "title": "Mokattam",
+          "url": "https://en.wikipedia.org/wiki/Mokattam",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          714742689,
+          310062498,
+          310196059,
+          706722523
+        ],
+        "note": "Four polygons on the plateau: El Mukkatam, District 1, Al Hadaba Al Wosta and Al Maadesa"
+      },
+      "walls": [
+        "#cdbf9f",
+        "#c4b494",
+        "#d6c9ab",
+        "#bdb08f"
+      ],
+      "roof": "#9a8f7a",
+      "material": "concrete",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        14,
+        32
+      ],
+      "fill": 0.9,
+      "rows": 1
+    },
+    {
+      "id": "manshiyat",
+      "name": "Manshiyat Nasir and the quarries",
+      "ar": "منشية ناصر",
+      "style": "brick",
+      "era": "20th century onward: an informal settlement at the foot of the Mokattam hills, home to Cairo's garbage collectors (Zabbaleen)",
+      "about": "A district bordering the Mokattam district to the south and the historic city to the west, famous for the Garbage City quarter at the foot of the Mokattam hills; it has streets, shops and apartments but often lacks running water, sewers or electricity.",
+      "sources": [
+        {
+          "title": "Manshiyat Naser",
+          "url": "https://en.wikipedia.org/wiki/Manshiyat_Naser",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          309248507,
+          704265257
+        ],
+        "note": "Two polygons: Monsha'at Nasir and El Mahager (the quarries)"
+      },
+      "walls": [
+        "#a8805f",
+        "#9c7656",
+        "#b58a66",
+        "#8f6c50"
+      ],
+      "roof": "#8d7e69",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        8,
+        18
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    },
+    {
+      "id": "northern-cemetery",
+      "name": "Northern Cemetery (City of the Dead)",
+      "ar": "القرافة الشرقية",
+      "style": "plaster",
+      "era": "From the 13th to 15th centuries: Mamluk mausoleums and domed tombs among low houses of the families who live and work among them",
+      "about": "Part of the Islamic-era necropolises that stretch north and south of the Citadel below the Mokattam hills, with the mausoleums of rulers and elites alongside the graves of ordinary Cairenes, and living inhabitants through its history.",
+      "sources": [
+        {
+          "title": "City of the Dead (Cairo)",
+          "url": "https://en.wikipedia.org/wiki/City_of_the_Dead_(Cairo)",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          711028738,
+          710691968,
+          711968064
+        ],
+        "note": "Three polygons: Qaitbay, El Soltan Barkouk and Al Swary Blocks"
+      },
+      "walls": [
+        "#d6c39e",
+        "#cbb78f",
+        "#dccba8",
+        "#c0ac85"
+      ],
+      "roof": "#aa9068",
+      "material": "stone",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        6,
+        14
+      ],
+      "fill": 0.7,
+      "rows": 1
+    },
+    {
+      "id": "mohandessin",
+      "name": "Mohandessin",
+      "ar": "المهندسين",
+      "style": "modern",
+      "era": "1940s onward: planned as Madinat al-Awqaf, then sold in plots to cooperatives such as the Engineers' Syndicate; mid- and high-rise concrete blocks on a street grid",
+      "about": "A major 1940s sub-division project originally named Madinat al-Awqaf, which made up most of the Wasat district of Giza before it was divided in 1997 into Agouza and Dokki; the name is now used for most of Agouza.",
+      "sources": [
+        {
+          "title": "Mohandiseen",
+          "url": "https://en.wikipedia.org/wiki/Mohandiseen",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          723065148,
+          723998471,
+          776009874,
+          723190403
+        ],
+        "note": "Four polygons: Al Mohandessin, Mit Okba, Al Arayes Housing and Ard Al Lwaa'"
+      },
+      "walls": [
+        "#b9b6ab",
+        "#c8c3b4",
+        "#aab0b2",
+        "#d2cebf"
+      ],
+      "roof": "#9a9588",
+      "material": "concrete",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        20,
+        42
+      ],
+      "fill": 0.9,
+      "rows": 1
+    },
+    {
+      "id": "giza",
+      "name": "Giza, Imbaba and Omraneya",
+      "ar": "الجيزة",
+      "style": "plaster",
+      "era": "20th century onward: the dense west bank south and north of Dokki, from the university and Bein al-Sarayat to the informal blocks of Omraneya, Bulaq al-Dakrur and Imbaba",
+      "about": "The city on the west bank of the Nile opposite central Cairo, one of the world's most densely populated cities with 45,300 inhabitants per square kilometre.",
+      "sources": [
+        {
+          "title": "Giza",
+          "url": "https://en.wikipedia.org/wiki/Giza",
+          "licence": "CC BY-SA 4.0"
+        }
+      ],
+      "border": {
+        "source": "osm",
+        "ways": [
+          98343216,
+          201088304,
+          776009857,
+          776009858,
+          776009863,
+          986694824,
+          1223416203,
+          725415222,
+          725415223,
+          727388925,
+          727419084,
+          776284134,
+          727212945,
+          726176413,
+          721579975,
+          722945517,
+          728024460,
+          725128044,
+          724065696,
+          724078199,
+          723729645,
+          723528482,
+          723360577,
+          723183193,
+          726120686,
+          25006904,
+          723767701,
+          723778672,
+          723834671,
+          725898665,
+          774724712,
+          775753388,
+          775753389,
+          775753390,
+          740139776
+        ],
+        "note": "Thirty-five polygons of the west bank outside Dokki and Mohandessin: Bein al-Sarayat and the university housing, Bulaq al-Dakrur, the Omraneya shiakhas, and Imbaba"
+      },
+      "walls": [
+        "#c6b79c",
+        "#b9a98b",
+        "#d0c2a6",
+        "#a89a80"
+      ],
+      "roof": "#8f8672",
+      "material": "brick",
+      "roofs": {
+        "flat": 1
+      },
+      "height": [
+        16,
+        32
+      ],
+      "fill": 1,
+      "rows": 2,
+      "tight": true
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "about": "Hand-built 3D models that replace what OpenStreetMap has for the same place. Each entry names a parts file under models/ (see docs/MODELLING.md and docs/FORMAT.md), where the model's origin goes (at: latitude, longitude), which way its +z axis points (heading: compass degrees), and the OpenStreetMap elements it replaces: those are dropped from the tiles when the map is built, so nothing is drawn twice. `clear` is a rectangle in the model's own frame (x and z, metres): Open Buildings footprints whose middle falls inside it are dropped too, because they would otherwise fill the place the OSM shapes left. `far` lists models outside the tiles (the Giza pyramids): `at` is where the model's origin goes, `above` how many metres its ground stands above Tahrir, `plateau` the plain ground patch under it (radius, colour, how far the cliff drops to the valley floor), and `haze` how it fades toward the sky with distance. `farGround` is the flat valley floor under all of them, out to the horizon. A far landmark with `replacedBy` names the model that stands in for it once the tiles near it are loaded (the far one shows until then). A model with `part` belongs to that part of the map (pipeline/area.json) and loads with it.",
+  "models": [
+    {
+      "id": "citadel",
+      "name": "The Citadel of Cairo: the Mosque of Muhammad Ali, its courtyard, and the curtain wall on the rock spur",
+      "ar": "مسجد محمد علي وقلعة صلاح الدين",
+      "file": "models/citadel/parts.json",
+      "at": [
+        30.028897,
+        31.259832
+      ],
+      "heading": 132,
+      "replaces": [
+        "r446128",
+        "w1104471451",
+        "w1104471452",
+        "w1104471453",
+        "w1104471454",
+        "w1104471455",
+        "w1104471456",
+        "w1104471457",
+        "w1104471458",
+        "w1104471459",
+        "w1104471460",
+        "w1104471461",
+        "w1104471462",
+        "w1104471463",
+        "w1104471464",
+        "w1104471465",
+        "w1104471466",
+        "w1104471467",
+        "w1104471468",
+        "w1104471469",
+        "w1104471470"
+      ],
+      "replacesNote": "w4420397, w4420396 and w4420398 are the outlines of the three great pyramids; w540058405 is the Sphinx and w24585237, w540058406 and w540058407 its three mapped building parts (the orange blocks); w25416060, w25416067 and w25416093 are the three small pyramids beside Menkaure's and w198032492, w219797724 (Meritites I) and w219797726 (Henutsen) the three beside Khufu's",
+      "clear": {
+        "x": [
+          -42,
+          42
+        ],
+        "z": [
+          -78,
+          32
+        ]
+      }
+    },
+    {
+      "id": "cairo-tower",
+      "name": "The Cairo Tower",
+      "ar": "برج القاهرة",
+      "file": "models/cairo-tower/parts.json",
+      "at": [
+        30.04603,
+        31.224313
+      ],
+      "heading": 180,
+      "replaces": [
+        "w767933342",
+        "w999697744",
+        "w999697745",
+        "w1000929041"
+      ],
+      "replacesNote": "w767933342 is the tower's outline, the other three its building parts (the 24 m base, the shaft, the spire)",
+      "clear": {
+        "x": [
+          -14,
+          14
+        ],
+        "z": [
+          -14,
+          14
+        ]
+      }
+    },
+    {
+      "id": "egyptian-museum",
+      "name": "The Egyptian Museum",
+      "ar": "المتحف المصري",
+      "file": "models/egyptian-museum/parts.json",
+      "at": [
+        30.0478,
+        31.2336
+      ],
+      "heading": 180,
+      "replaces": [
+        "w10873198",
+        "w1426262310",
+        "w1426262311",
+        "w1426262312"
+      ],
+      "replacesNote": "w10873198 is the museum's outline, the other three its building parts (the front wings, the long gabled roof, the dome)",
+      "clear": {
+        "x": [
+          -66,
+          66
+        ],
+        "z": [
+          -72,
+          62
+        ]
+      }
+    },
+    {
+      "id": "sultan-hassan",
+      "name": "The Sultan Hassan and Al-Rifai mosques",
+      "ar": "مسجد السلطان حسن والرفاعي",
+      "file": "models/sultan-hassan/parts.json",
+      "at": [
+        30.032277,
+        31.256648
+      ],
+      "heading": 136,
+      "replaces": [
+        "w24908256",
+        "w24908268"
+      ],
+      "replacesNote": "w24908268 is the Sultan Hassan Mosque's outline, w24908256 Al-Rifai's; the model is built on the same two outlines",
+      "clear": {
+        "x": [
+          -80,
+          124
+        ],
+        "z": [
+          -112,
+          64
+        ]
+      }
+    },
+    {
+      "id": "giza",
+      "name": "The Giza pyramids and the Great Sphinx",
+      "ar": "أهرامات الجيزة وأبو الهول",
+      "file": "models/giza/parts.json",
+      "at": [
+        29.97917,
+        31.1342122
+      ],
+      "heading": 180,
+      "part": "giza",
+      "replaces": [
+        "w4420397",
+        "w4420396",
+        "w4420398",
+        "w540058405",
+        "w25416060",
+        "w25416067",
+        "w25416093",
+        "w198032492",
+        "w219797724",
+        "w219797726",
+        "w24585237",
+        "w540058406",
+        "w540058407"
+      ],
+      "replacesNote": "w4420397, w4420396 and w4420398 are the outlines of the three great pyramids, w540058405 the Sphinx, w25416060, w25416067 and w25416093 the three small pyramids beside Menkaure's w198032492 and w219797726 two of the three beside Khufu's",
+      "clear": {
+        "x": [
+          -640,
+          380
+        ],
+        "z": [
+          -130,
+          840
+        ]
+      }
+    },
+    {
+      "id": "azhar",
+      "name": "Al-Azhar Mosque: the sahn with its arcades, the prayer hall, the three gates and four minarets",
+      "ar": "الجامع الأزهر",
+      "file": "models/azhar/parts.json",
+      "at": [
+        30.045734,
+        31.262676
+      ],
+      "heading": 126,
+      "replaces": [
+        "w24749059",
+        "w1312943041",
+        "w1312943042",
+        "w1312943043",
+        "w1312943044"
+      ],
+      "replacesNote": "w24749059 is the mosque's outline; w1312943041 to w1312943044 are its four mapped minaret shapes",
+      "clear": {
+        "x": [
+          -50,
+          46
+        ],
+        "z": [
+          -65,
+          70
+        ]
+      }
+    },
+    {
+      "id": "bab-zuweila",
+      "name": "Bab Zuweila: the medieval gate with its two round towers and the twin minarets of the Mosque of al-Mu'ayyad Shaykh",
+      "ar": "باب زويلة",
+      "file": "models/bab-zuweila/parts.json",
+      "at": [
+        30.042744,
+        31.257762
+      ],
+      "heading": 199,
+      "replaces": [
+        "w775853319"
+      ],
+      "replacesNote": "w775853319 is the gate's outline; the Mosque of al-Mu'ayyad Shaykh beside it (w29973662) stays as OpenStreetMap has it",
+      "clear": {
+        "x": [
+          -16,
+          16
+        ],
+        "z": [
+          -14,
+          4
+        ]
+      }
+    },
+    {
+      "id": "qasr-el-nil",
+      "name": "Qasr el-Nil Bridge: its seven spans, rails and lamps, the four pylons and the four bronze lions",
+      "ar": "كوبري قصر النيل",
+      "file": "models/qasr-el-nil/parts.json",
+      "at": [
+        30.043886,
+        31.231487
+      ],
+      "heading": 263,
+      "replaces": [
+        "w671616073",
+        "w688630289",
+        "w671616075"
+      ],
+      "replacesNote": "the three OpenStreetMap bridge ways: the model brings the lamps and piers the build would otherwise add along them; the road ribbon itself stays, and the model's deck is built to sit under it"
+    }
+  ],
+  "far": [
+    {
+      "id": "giza",
+      "name": "The Giza pyramids and the Great Sphinx",
+      "ar": "أهرامات الجيزة وأبو الهول",
+      "file": "models/giza/far.json",
+      "at": [
+        29.97917,
+        31.1342122
+      ],
+      "heading": 180,
+      "above": "ground",
+      "aboveNote": "read from the ground layer at the Great Pyramid (the Copernicus DEM, smoothed and levelled under the pyramid), not set by hand: the far landmark stands exactly as high as the real model does",
+      "plateau": {
+        "radius": 3000,
+        "colour": "#dac9a4",
+        "drop": "floor"
+      },
+      "haze": {
+        "range": 16000,
+        "max": 0.7
+      },
+      "replacedBy": "giza"
+    }
+  ],
+  "farGround": {
+    "y": -20,
+    "size": 400000,
+    "x": -12000,
+    "z": 9000,
+    "colour": "#d9c9a5",
+    "haze": {
+      "range": 16000,
+      "max": 1
+    },
+    "note": "a flat valley floor well below the Nile (-7.25 m), so it never shows inside the tiles; it fades into the sky at the horizon"
+  }
+}
