@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100vh}
 <canvas id="c" aria-label="Cairo, loaded as a module"></canvas>
 <div id="hud"><b>Cairo as a module</b><span id="msg">Loading…</span></div>
 <ul id="credits"></ul>
-<script>/* ?three=FOLDER/three.module.min.js loads another release of three.js, to try the city on it */const t3=new URLSearchParams(location.search).get("three")||"./three.module.min.js";document.write('<script type="importmap">{"imports":{"three":"'+t3+'","three/addons/utils/BufferGeometryUtils.js":"./BufferGeometryUtils.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js"}}<\/script>')</script>
+<script>/* ?three=FOLDER/three.module.min.js (a plain relative path in this folder) loads another release of three.js, to try the city on it */const q=new URLSearchParams(location.search).get("three")||"",t3=/^[\w-]+(\/[\w.-]+)*\.js$/.test(q)&&!q.includes("..")?"./"+q:"./three.module.min.js";document.write('<script type="importmap">{"imports":{"three":"'+t3+'","three/addons/utils/BufferGeometryUtils.js":"./BufferGeometryUtils.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js"}}<\/script>')</script>
 <script type="module">
 // Another page's three.js scene, with the city loaded into it. This page owns the renderer, camera, controls and loop; the city owns the rest.
 import * as T from 'three';
