@@ -31,6 +31,7 @@ A page needs an import map for `three` and `three/addons/utils/BufferGeometryUti
 | `quality` | `'auto'` (default, a speed controller picks) or `0`, `1`, `2` to pin a preset. |
 | `life` | `true` (default). People, cats and traffic. |
 | `sound` | `false` (default) or `true`: the city's own sound (see "Sound"). |
+| `data` | `'ours'` swaps the guessed Downtown buildings and ground for the ones made by `builder/` (see [OURS.md](OURS.md)). Default: the game's own files. The game and the demo read it from `?data=ours`. |
 | `districts` | Which far parts to load. `['giza']` is the only optional one today; leave it out for everything, pass `[]` to skip the pyramids. |
 | `hour` | Starting time of day in hours (default 16.25). |
 | `focus` | A `Vector3` to stream around for the first picture. Default: the ground under the camera. |

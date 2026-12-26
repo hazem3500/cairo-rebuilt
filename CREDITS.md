@@ -10,6 +10,7 @@ The [MIT License](LICENSE) covers the code and the models, textures and sounds m
 | More building outlines | Microsoft, through the UN Egypt Buildings layer | ODbL 1.0 |
 | Building heights | [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), 2023 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Ground height | AWS Terrain Tiles by Mapzen, with SRTM data courtesy of the U.S. Geological Survey | Open, credit asked |
+| Downtown buildings and ground with `?data=ours` (`site/data/ours/downtown/`) | The builder's export of Downtown: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and Open Buildings by Google for the buildings (ODbL 1.0); the ground is produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Licence text in `site/data/ours/downtown/LICENSE.md` | Buildings ODbL 1.0; ground the Copernicus WorldDEM-30 licence, a separate file |
 
 The data builder in [`builder/`](builder/README.md) remakes map data from the downloads below. Its output is a separate set of files, listed layer by layer in [`builder/LICENSE-DATA.md`](builder/LICENSE-DATA.md). All of it is credited "© OpenStreetMap contributors · Open Buildings by Google", and the ground adds the Copernicus line.
 
@@ -26,7 +27,7 @@ The data builder in [`builder/`](builder/README.md) remakes map data from the do
 
 Nothing was copied or traced from Google Maps, Bing, Apple Maps or any other commercial map, photo or 3D model.
 
-The files in `site/` that hold map data are a database made from OpenStreetMap, so **they are offered under ODbL 1.0, not MIT**. These are `buildings`, `streets`, `layers`, `names`, `nile`, `trees`, `gezira`, `tahrir`, `harb_near`, `gem`, `plateau`, `soundmap`, `giza_*`, `fill_*` and the terrain files. If you improve this data and publish the result, you must share your improved data under ODbL too.
+The files in `site/` that hold map data are a database made from OpenStreetMap, so **they are offered under ODbL 1.0, not MIT**. These are `buildings`, `streets`, `layers`, `names`, `nile`, `trees`, `gezira`, `tahrir`, `harb_near`, `gem`, `plateau`, `soundmap`, `giza_*`, `fill_*`, the terrain files and `data/ours/` (which keeps its own `LICENSE.md`). If you improve this data and publish the result, you must share your improved data under ODbL too.
 
 ## Models and textures
 

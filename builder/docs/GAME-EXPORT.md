@@ -21,7 +21,7 @@ Both files sit in the game's own frame (origin 30.049 N, 31.241 E, its own metre
 frame around Tahrir Square. As a check, Downtown's buildings land a median of 3.7 m from the nearest building of the
 game's own file (722 of 1,298 within 5 m), so everything else the game places still lines up.
 
-## What the game needs to read it
+## What the game needs to read it (done: [docs/OURS.md](../../docs/OURS.md), `?data=ours`)
 
 1. **A data folder it can choose.** Today the game calls `fetch('buildings.json')`. With one base address in front of every
    data file (for example `?data=builder/out/game/downtown/` or a setting, empty for its own files) the same code reads

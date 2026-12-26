@@ -34,6 +34,7 @@ import {createApi} from './city-api.js';
 import {CREDITS} from './credits.js';
 import {createMarkers} from './marker.js';
 import {createAthan} from './athan.js';
+import {loadOurs} from './ours.js';
 
 const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,rest=()=>new Promise(r=>setTimeout(r)),
 // a pause long enough for the page to redraw, so a phone can be turned while the city is being built
@@ -70,6 +71,8 @@ const sky=new T.Mesh(new T.SphereGeometry(21000,32,16),new T.ShaderMaterial({sid
  }`}));sky.frustumCulled=false;sky.renderOrder=-1;S.add(sky);
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()};
 const [LY,BL,ST]=await Promise.all([get('layers.json'),get('buildings.json'),get('streets.json')]);
+// loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (ours.js)
+const OU=o.data==='ours'?await loadOurs(get).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
 const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));
 const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L});
 const TQ=await prepTahrir({get,L,BL,ST,phone});
@@ -81,11 +84,11 @@ const shade=(m,vh,vb,fh,fb,fe='')=>{m.onBeforeCompile=s=>{Object.assign(s.unifor
  m.customProgramCacheKey=()=>vh+vb+fh+fb+fe;return m};
 const wp='vP=(modelMatrix*vec4(transformed,1.)).xyz;';
 // ---- ground, drawn in order so layers never flicker
-let ground=null;const gy=(x,y)=>ground?ground(x,y):0;
+let ground=OU?OU.wrap(()=>0):null;const gy=(x,y)=>ground?ground(x,y):0;
 // what lies beyond the haze is not drawn at all: r is how far it is worth drawing, s its own size
 const nearSet=[],nearAdd=(m,r)=>{const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere.center,s=g.boundingSphere.radius;nearSet.push({m,r:r+s,s,x:c.x+m.position.x,z:c.z+m.position.z});return m},fogged=m=>nearAdd(m,1e9);
 let ord=1;const FL={};const flatGeo=(k,g,lift)=>{const f=FL[k],m=new T.Mesh(g,lift?f.hill||(f.hill=f.make(true)):f.mat);m.renderOrder=f.ord;m.receiveShadow=true;S.add(m);return m};
-const flatFor=(k,[xy,ix])=>{const f=FL[k],p=new Float32Array(xy.length/2*3),n=new Float32Array(p.length);for(let i=0;i<xy.length/2;i++){p[i*3]=xy[i*2]/10;p[i*3+1]=f.y;p[i*3+2]=-xy[i*2+1]/10;n[i*3+1]=1}
+const flatFor=(k,[xy,ix])=>{if(OU&&k!=='nile'&&k!=='pond')[xy,ix]=OU.refine(xy,ix);const f=FL[k],p=new Float32Array(xy.length/2*3),n=new Float32Array(p.length);for(let i=0;i<xy.length/2;i++){p[i*3]=xy[i*2]/10;p[i*3+1]=f.y+(OU&&k!=='nile'&&k!=='pond'?gy(xy[i*2]/10,xy[i*2+1]/10):0);p[i*3+2]=-xy[i*2+1]/10;n[i*3+1]=1}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));if(ix.length<9000){g.setIndex(ix);g.computeBoundingSphere();g.boundingSphere.radius+=30;layer(k,g);return}
  // large layers go down in blocks, so the ones behind you are not drawn
  const by=new Map(),C=2200;for(let i=0;i<ix.length;i+=3){const q=Math.floor((p[ix[i]*3]+p[ix[i+1]*3]+p[ix[i+2]*3])/3/C)*512+Math.floor((p[ix[i]*3+2]+p[ix[i+1]*3+2]+p[ix[i+2]*3+2])/3/C);let a=by.get(q);if(!a)by.set(q,a=[]);a.push(ix[i],ix[i+1],ix[i+2])}
@@ -99,7 +102,7 @@ const joinLayers=()=>{const by=new Map();for(const m of layers){const n=m.geomet
 const flat=(k,y,col,rough,test,fb)=>{const make=lift=>shade(new T.MeshStandardMaterial({color:col,roughness:rough,depthTest:test||!!lift,depthWrite:test,polygonOffset:!!lift,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),'',wp,'',fb);FL[k]={y,ord:ord++,make,mat:make()};if(L[k])flatFor(k,L[k])};
 await breath();flat('outer',-.15,0xb09a78,1,true,'diffuseColor.rgb*=.8+ns(vP.xz*.004)*.25+ns(vP.xz*.05)*.12;');
 flat('nile',-3.5,0x59603f,.08,true,'vec2 e=fwidth(vP.xz);float fw=max(e.x,e.y),n1=1.-smoothstep(.5,5.,fw),n2=1.-smoothstep(3.,26.,fw);vec2 w=(texture2D(uWat,vP.xz/7.+vec2(uTime*.021,-uTime*.013)).xy-.5)*.42*n1+(texture2D(uWat,vP.zx/2.3-uTime*.03).xy-.5)*.22*n1+(texture2D(uWat,vP.xz/41.-uTime*.006).xy-.5)*.34*n2;w*=.20+.5*smoothstep(.3,.7,ns(vP.xz*.012+uTime*.01));gN=normalize(vec3(w.x,1.,w.y));gR=mix(.10,.30,smoothstep(.6,18.,fw));diffuseColor.rgb*=vec3(.42,.50,.42)*(.8+.35*ns(vP.xz*.006)+.12*ns(vP.xz*.05));');FL.nile.mat.metalness=.12;
-const bank=rings=>{const p=[],ix=[];for(const c of rings)for(let i=0;i+3<c.length;i+=2){const k=p.length/3;p.push(c[i]/10,-5,-c[i+1]/10,c[i+2]/10,-5,-c[i+3]/10,c[i+2]/10,0,-c[i+3]/10,c[i]/10,0,-c[i+1]/10);ix.push(k,k+1,k+2,k,k+2,k+3)}
+const bank=rings=>{const p=[],ix=[];for(const c of rings)for(let i=0;i+3<c.length;i+=2){const k=p.length/3;p.push(c[i]/10,-5,-c[i+1]/10,c[i+2]/10,-5,-c[i+3]/10,c[i+2]/10,gy(c[i+2]/10,c[i+3]/10),-c[i+3]/10,c[i]/10,gy(c[i]/10,c[i+1]/10),-c[i+1]/10);ix.push(k,k+1,k+2,k,k+2,k+3)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,shade(new T.MeshStandardMaterial({color:0x9b8a70,side:T.DoubleSide}),'',wp,'','vec2 q=vec2(vP.x+vP.z,vP.y)/2.4;diffuseColor.rgb*=tx(q,3.);bmp(q,3.,.05);'));m.renderOrder=3;S.add(m)};bank(L.bank[0]);
 flat('land',0,0x968872,1,true,'float e=ns(vP.xz*.03),b=ns(vP.xz*.21);diffuseColor.rgb*=mix(tx2(vP.xz,6.,5.),tx2(vP.xz,7.,6.),smoothstep(.35,.7,b))*(.72+.34*e)*mix(vec3(1.),vec3(.88,.92,.98),smoothstep(.4,.8,b));bmp(vP.xz/5.,6.,.017);{vec2 a=vec2(vP.x,-vP.z),d1=(a-vec2(40.,330.))/vec2(760.,1010.),d2=(a-vec2(-867.,-1333.))/430.,d3=(a-vec2(-1900.,1230.))/vec2(720.,620.),d4=(a-vec2(-2900.,-900.))/vec2(1050.,2300.),d5=(a-vec2(60.,-1000.))/vec2(760.,760.);float z=min(min(min(dot(d1,d1),dot(d2,d2)),min(dot(d3,d3),dot(d4,d4))),dot(d5,d5));float pv=(1.-smoothstep(.92,1.02,z+(b-.5)*.12))*(1.-smoothstep(.66,.74,ns(vP.xz*.19+40.)*.7+ns(vP.xz*1.3)*.3));if(pv>0.){vec2 u=vP.xz/1.25;vec3 tl=vec3(.300,.265,.215)*tx(u,5.)*(.72+.36*ns(vP.xz*.3))*(1.-.30*smoothstep(.60,.8,ns(vP.xz*1.1)*.7+ns(vP.xz*4.3)*.3));float dn=ns(vP.xz*.12)*.6+ns(vP.xz*.9)*.25+ns(vP.xz*5.)*.15;tl*=.86+.22*h21(floor(vP.xz/3.7));tl=mix(tl,vec3(.27,.225,.165)*tx(vP.xz/4.,6.),smoothstep(.50,.74,dn)*.75);diffuseColor.rgb=mix(diffuseColor.rgb,tl,pv);bmp(u,5.,.02*pv);}}');
 flat('field',0,0x4b5a2a,1,false,'vec2 q=vec2(vP.x*.985-vP.z*.17,vP.x*.17+vP.z*.985);float rw=floor(q.y/210.+h21(vec2(floor(q.x/95.),4.))),k=h21(vec2(floor(q.x/13.),rw)),k2=h21(vec2(floor(q.x/95.),rw+9.));diffuseColor.rgb=mix(mix(vec3(.065,.105,.028),vec3(.16,.21,.06),k),vec3(.27,.205,.125),step(.76,k*.6+k2*.4)*.8)*(.72+.3*ns(vP.xz*.06)+.2*ns(vP.xz*1.3));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.24,.15),(1.-smoothstep(.0,.05,abs(fract(q.x/13.)-.5)*-1.+.5))*.35);');
@@ -119,12 +122,13 @@ await breath();const BR=initBridges({S,U,shade,wp,phone,gy,BS,cam,fogged}),bridg
 // ---- buildings, in 500 m tiles so only what is in view is drawn
 const TILE=500,tiles=new Map(),cnt={},SRC={m:0,f:0,w:0,g:1,t:1,e:2,x:3},box=new Float32Array((BL.length+300000)*4),BASE=new Float32Array(BL.length+300000),GRID=40,grid=new Map(),gk=(i,j)=>i*4096+j;
 const areaOf=r=>{let a=0;for(let k=0,j=r.length-2;k<r.length;j=k,k+=2)a+=r[j]*r[k+1]-r[k]*r[j+1];return Math.abs(a)/200};
-const reg=(bi)=>{const [h,src,nm,g,rings,style]=BL[bi];if(style!==9)cnt[SRC[src]]=(cnt[SRC[src]]||0)+1;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,lo=1e9;const r=rings[0];for(let i=0;i<r.length;i+=2){if(ground)lo=Math.min(lo,gy(r[i]/10,r[i+1]/10));x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1])}
+const reg=(bi)=>{if(dead&&dead.has(bi))return;const [h,src,nm,g,rings,style]=BL[bi];if(style!==9)cnt[SRC[src]]=(cnt[SRC[src]]||0)+1;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,lo=1e9;const r=rings[0];for(let i=0;i<r.length;i+=2){if(ground)lo=Math.min(lo,gy(r[i]/10,r[i+1]/10));x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1])}
  x0/=10;x1/=10;y0/=10;y1/=10;box.set([x0,y0,x1,y1],bi*4);BASE[bi]=lo<1e8?lo:0;
  for(let i=Math.floor(x0/GRID)+2000;i<=Math.floor(x1/GRID)+2000;i++)for(let j=Math.floor(y0/GRID)+2000;j<=Math.floor(y1/GRID)+2000;j++){const k=gk(i,j);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(bi)}
  if(style===9)return;BL[bi][5]=typeOf((x0+x1)/2,(y0+y1)/2,h/10,areaOf(rings[0]),style,!!nm,bi);const ti=Math.floor((x0+x1)/2/TILE),tj=Math.floor((y0+y1)/2/TILE),k=ti+','+tj;let t=tiles.get(k);if(!t)tiles.set(k,t={list:[],x:(ti+.5)*TILE,z:-(tj+.5)*TILE,m:null,f:null,fn:0});t.list.push(bi);if(t.m)drop(t)};
 const meshes=[],drop=t=>{for(const b of t.list)WL.delete(b);S.remove(t.m);t.m.geometry.dispose();meshes.splice(meshes.indexOf(t.m),1);t.m=null};
-await breath();for(let i=0;i<BL.length;i++)reg(i);
+await breath();if(OU){const r=await OU.swap(BL,orig).catch(e=>{console.error('data:ours buildings failed',e)});if(r){dead=r.dead;console.log('data:ours',r.dropped,'of theirs out,',r.added,'of ours in,',r.landmarks,'landmark footprints kept clear')}}
+for(let i=0;i<BL.length;i++)reg(i);
 // a solid that arrives later (the landmarks, Giza): drawn or not, it is registered, and whoever listens is told
 const addB=b=>{BL.push(b);reg(BL.length-1);if(subs.length){const s=api.solidOf(BL.length-1);for(const f of subs)try{f([s])}catch(e){console.error(e)}}};
 // buildings taken away again (tiles that unload): every question stops seeing them, the drawn tile is rebuilt without them, and onSolidsRemoved listeners get their solids
@@ -251,7 +255,7 @@ harb.start({...lmW,shiny},()=>marks,BL).then(h=>{onF.push(h.frame);envAt=0}).cat
 const gem=initGem({...lmW,world,life,trees:typeof treeD==='undefined'?null:treeD,onFrame:f=>onF.push(f),solid:addB,mats:(...a)=>{for(const m of a){m.envMapIntensity=.9;shiny.push(m)}envAt=0}});
 let more=true,giza=null;const gizaDone=[];
 // the road to the pyramids arrives a little after the rest; districts:[] without 'giza' leaves it out
-if(!want0||want0.includes('giza'))setTimeout(()=>loadGiza({gem,world,changed:()=>{shR=0;dirty=3},cam,phone,T,S,U,get,rest,shade,wp,mergeGeometries,mons,gy,life,flatFor:(k,l)=>{flatFor(k,l);if(k==='green')TRS.lawns(l)},flatGeo,bank,bridges,domes,trees,setGround:f=>ground=f,addLand:r=>land.push(...r),onFrame:f=>onF.push(f),near:nearAdd,fogged,
+if(!want0||want0.includes('giza'))setTimeout(()=>loadGiza({gem,world,changed:()=>{shR=0;dirty=3},cam,phone,T,S,U,get,rest,shade,wp,mergeGeometries,mons,gy,life,flatFor:(k,l)=>{flatFor(k,l);if(k==='green')TRS.lawns(l)},flatGeo,bank,bridges,domes,trees,setGround:f=>ground=OU?OU.wrap(f):f,addLand:r=>land.push(...r),onFrame:f=>onF.push(f),near:nearAdd,fogged,
  addSolid:addB,addBuildings:list=>{for(const b of list)addB(b);tick=0}}).then(g=>{giza=g;tick=0;shR=0;dirty=3;emit('giza');g.rest(()=>{tick=0;emit('more')}).then(()=>{more=false;joinLayers();emit('more');emit('done')}).catch(e=>console.error(e))}).catch(e=>{console.error(e);emit('gizaFailed')}),900);else{more=false;joinLayers()}
 // first pictures: see warm.js. Browsers that cannot prepare surfaces in the background get them piece by piece instead
 if(!/[?&]debug/.test(location.search))R.debug.checkShaderErrors=false;// asking for errors makes the page stand still until each surface is done
@@ -271,7 +275,7 @@ const snd=o.sound?initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>
 const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(c=>markers.tick(performance.now()/1e3,c));
 const stats=()=>({camera:{...camStat},shadow:{...shStat}});
 const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
- origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:CREDITS,
+ origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:OU?[...CREDITS,...OU.credits]:CREDITS,
  onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved:api.onSolidsRemoved,
  // for a host's game: people and traffic. Coordinates in metres, x east, z south
  keepClear(x,z,r){const k=life.keepClear(x,-z,r);return{move:(nx,nz,nr)=>k.move(nx,-nz,nr),remove:k.remove}},

@@ -1,0 +1,43 @@
+{
+  "what": "One district of the built Cairo map in the shapes the game's own data files have",
+  "district": "downtown",
+  "builtFrom": {
+    "format": "cairo-map/1.5",
+    "osmDate": "2026-12-01T00:00:00Z",
+    "version": "0.1.0"
+  },
+  "frame": {
+    "note": "metres east (x) and north (y) of the game's origin; files hold decimetres; the game draws z = -y",
+    "lat": 30.049,
+    "lon": 31.241,
+    "metresPerDegreeLat": 110853.24867578207,
+    "metresPerDegreeLon": 96438.91359396173
+  },
+  "buildings": {
+    "file": "buildings.json",
+    "count": 1298,
+    "fillerLeftOut": 177,
+    "degenerateDropped": 0,
+    "bySource": {
+      "m": 30,
+      "f": 40,
+      "g": 854,
+      "t": 157,
+      "e": 217
+    }
+  },
+  "terrain": {
+    "file": "terrain.json",
+    "header": "[x0, y0, cell, cols, rows] in metres, then cols * rows heights in decimetres, row by row from the south",
+    "x0": -1290,
+    "y0": -930,
+    "cell": 15,
+    "cols": 166,
+    "rows": 122,
+    "heightsAbove": "the river",
+    "riverBelowTahrirStreet": 7.24,
+    "note": "land counts up from the Nile, which is 0, so the game's rule that anything under 0.06 m is water holds; subtract riverBelowTahrirStreet to get metres above the street at Tahrir Square",
+    "source": "Copernicus DEM GLO-30, smoothed to bare ground"
+  },
+  "credit": "© OpenStreetMap contributors · Open Buildings by Google · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+}

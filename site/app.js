@@ -84,7 +84,7 @@ const frame=now=>{const dt=Math.min(.05,(now-last)/1000||.016);last=now;
 // where the first picture looks: the Overview, as go() sets it
 go('Overview',true);
 let gizaOn=false,gizaMore=false,gizaDone=false;
-city=await loadCity({renderer:R,camera:cam,hour:+$('time').value,focus:ctl.target,phone,size:[innerWidth,innerHeight],onProgress:say,
+city=await loadCity({data:new URLSearchParams(location.search).get('data')||undefined,renderer:R,camera:cam,hour:+$('time').value,focus:ctl.target,phone,size:[innerWidth,innerHeight],onProgress:say,
  on:{giza(){gizaOn=true;if(core)onGiza()},more(){gizaMore=true;if(core)note()},done(){gizaDone=true;if(core)onDone()},gizaFailed(){if(want){want=null;$('tip').textContent='The pyramids could not load. Reload to try again.'}}}});
 core=city.core;life=core.life;U=core.U;BL=core.BL;tiles=core.tiles;meshes=core.meshes;mons=core.mons;land=core.land;
 $('time').addEventListener('input',()=>city.setTime(+$('time').value));
