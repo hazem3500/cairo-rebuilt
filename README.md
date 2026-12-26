@@ -1,5 +1,11 @@
 # Cairo, rebuilt
 
+> **This is a fork.** The original project is [**Cairo, rebuilt**](https://github.com/shoukryhamza-maker/cairo-rebuilt)
+> by **Hamza Shoukry** ([live](https://cairo-rebuilt.pages.dev)); the world, its code, models, textures and sounds are
+> his work, under the licences in [CREDITS.md](CREDITS.md). This fork adds a city module other three.js pages can load,
+> and a data builder that remakes the map data from public downloads (OpenStreetMap, Open Buildings, Copernicus
+> ground). The upstream version this fork follows is noted in [UPSTREAM.md](UPSTREAM.md).
+
 A playable 3D Cairo that runs in the browser. Ride a motorcycle, fly as a black kite, or just look around, from Khan el-Khalili across the Nile to the pyramids.
 
 **Play it: https://cairo-rebuilt.pages.dev**
