@@ -71,13 +71,15 @@ const sky=new T.Mesh(new T.SphereGeometry(21000,32,16),new T.ShaderMaterial({sid
  ${SKY_END}
  }`}));sky.frustumCulled=false;sky.renderOrder=-1;S.add(sky);
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()};
-const [LY,BL,ST]=await Promise.all([get('layers.json'),get('buildings.json'),get('streets.json')]);
+// a light detail reads the ground layers in squares (layers_core.json and lay_*.json, from tools/split-data.mjs): the ones around the camera first, the rest after the first picture
+const TI=dt0.name!=='full'?await get('layers_idx.json').catch(()=>null):null;
+const [LY,BL,ST]=await Promise.all([get(TI?'layers_core.json':'layers.json'),get(TI?'buildings_d.json':'buildings.json'),get('streets.json')]);if(TI)for(const b of BL)for(const r of b[4])for(let i=2;i<r.length;i++)r[i]+=r[i-2];// the light detail's buildings come as steps from point to point
 // loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (data/ours/ours.js, fetched only on request)
 const OU=o.data==='ours'?await import('./data/ours/ours.js').then(m=>m.loadOurs(get)).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
-const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));
+const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));if(TI)L.walk=[[],[]];// the old-city fix draws its paths into this one
 // the old-city fixes (oldcity.js): Al-Muizz Street south of Al-Azhar, and the footprints that stood on it
 const OC=await get('oldcity.json').catch(e=>{console.warn('oldcity.json:',e);return null}),ocDead=OC?applyOldCity(OC,{ST,L,BL}):null;
-const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L});
+const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L,part:!!TI});
 const TQ=await prepTahrir({get,L,BL,ST,phone});
 await prepGezira({get,L,BL,phone});
 const harb=await loadHarb({get,L,BL});
@@ -94,15 +96,15 @@ let ord=1;const FL={};const flatGeo=(k,g,lift)=>{const f=FL[k],m=new T.Mesh(g,li
 const flatFor=(k,[xy,ix])=>{if(OU&&k!=='nile'&&k!=='pond')[xy,ix]=OU.refine(xy,ix);const f=FL[k],p=new Float32Array(xy.length/2*3),n=new Float32Array(p.length);for(let i=0;i<xy.length/2;i++){p[i*3]=xy[i*2]/10;p[i*3+1]=f.y+(OU&&k!=='nile'&&k!=='pond'?gy(xy[i*2]/10,xy[i*2+1]/10):0);p[i*3+2]=-xy[i*2+1]/10;n[i*3+1]=1}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));if(ix.length<9000){g.setIndex(ix);g.computeBoundingSphere();g.boundingSphere.radius+=30;layer(k,g);return}
  // large layers go down in blocks, so the ones behind you are not drawn
- const by=new Map(),C=2200;for(let i=0;i<ix.length;i+=3){const q=Math.floor((p[ix[i]*3]+p[ix[i+1]*3]+p[ix[i+2]*3])/3/C)*512+Math.floor((p[ix[i]*3+2]+p[ix[i+1]*3+2]+p[ix[i+2]*3+2])/3/C);let a=by.get(q);if(!a)by.set(q,a=[]);a.push(ix[i],ix[i+1],ix[i+2])}
+ const by=new Map(),C=dt0.name==='full'?2200:800;for(let i=0;i<ix.length;i+=3){const q=Math.floor((p[ix[i]*3]+p[ix[i+1]*3]+p[ix[i+2]*3])/3/C)*512+Math.floor((p[ix[i]*3+2]+p[ix[i+1]*3+2]+p[ix[i+2]*3+2])/3/C);let a=by.get(q);if(!a)by.set(q,a=[]);a.push(ix[i],ix[i+1],ix[i+2])}
  for(const a of by.values()){const h=new T.BufferGeometry();h.setAttribute('position',g.attributes.position);h.setAttribute('normal',g.attributes.normal);h.setIndex(a);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of a){x0=Math.min(x0,p[v*3]);x1=Math.max(x1,p[v*3]);z0=Math.min(z0,p[v*3+2]);z1=Math.max(z1,p[v*3+2])}h.boundingSphere=new T.Sphere(new T.Vector3((x0+x1)/2,f.y,(z0+z1)/2),Math.hypot(x1-x0,z1-z0)/2+30);layer(k,h)}};
 // the city arrives in parts, and each part brings its own small piece of every ground layer. Once all is there the small pieces become one, so the whole layer takes one draw instead of fourteen
 const layers=[],layer=(k,g)=>{const m=fogged(flatGeo(k,g));layers.push(m)};
-const joinLayers=()=>{const by=new Map();for(const m of layers){const n=m.geometry.index.count/3,q=nearSet.find(q=>q.m===m);if(n>4500||m.parent!==S||!q)continue;let a=by.get(m.material);if(!a)by.set(m.material,a=[]);a.push([m,q])}
+const joinLayers=()=>{const by=new Map();for(const m of layers){const n=m.geometry.index.count/3,q=nearSet.find(q=>q.m===m);if(n>(dt0.name==='full'?4500:500)||m.parent!==S||!q)continue;let a=by.get(m.material);if(!a)by.set(m.material,a=[]);a.push([m,q])}
  for(const [mat,l] of by){if(l.length<2)continue;let nv=0,ni=0;const map=l.map(([m])=>{const u=new Map(),I=m.geometry.index;for(let i=0;i<I.count;i++){const v=I.getX(i);if(!u.has(v))u.set(v,u.size)}nv+=u.size;ni+=I.count;return u}),p=new Float32Array(nv*3),n=new Float32Array(nv*3),ix=new Uint32Array(ni);let b=0,j=0;
   l.forEach(([m],k)=>{const P=m.geometry.attributes.position,N=m.geometry.attributes.normal,I=m.geometry.index;for(const [v,t] of map[k]){const o=(b+t)*3;p[o]=P.getX(v);p[o+1]=P.getY(v);p[o+2]=P.getZ(v);n[o]=N.getX(v);n[o+1]=N.getY(v);n[o+2]=N.getZ(v)}for(let i=0;i<I.count;i++)ix[j++]=b+map[k].get(I.getX(i));b+=map[k].size});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(new T.BufferAttribute(ix,1));g.computeBoundingSphere();g.boundingSphere.radius+=30;const m=new T.Mesh(g,mat);m.renderOrder=l[0][0].renderOrder;m.receiveShadow=true;S.add(m);fogged(m);for(const [o,q] of l){S.remove(o);nearSet.splice(nearSet.indexOf(q),1)}}layers.length=0;nearN=-1;shR=0;dirty=3};
-const flat=(k,y,col,rough,test,fb)=>{const make=lift=>shade(new T.MeshStandardMaterial({color:col,roughness:rough,depthTest:test||!!lift,depthWrite:test,polygonOffset:!!lift,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),'',wp,'',fb);FL[k]={y,ord:ord++,make,mat:make()};if(L[k])flatFor(k,L[k])};
+const flat=(k,y,col,rough,test,fb)=>{const make=lift=>shade(new T.MeshStandardMaterial({color:col,roughness:rough,depthTest:test||!!lift,depthWrite:test,polygonOffset:!!lift,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),'',wp,'',fb);FL[k]={y,ord:ord++,make,mat:make()};if(L[k]&&L[k][1].length)flatFor(k,L[k])};
 await breath();flat('outer',-.15,0xb09a78,1,true,'diffuseColor.rgb*=.8+ns(vP.xz*.004)*.25+ns(vP.xz*.05)*.12;');
 flat('nile',-3.5,0x59603f,.08,true,'vec2 e=fwidth(vP.xz);float fw=max(e.x,e.y),n1=1.-smoothstep(.5,5.,fw),n2=1.-smoothstep(3.,26.,fw);vec2 w=(texture2D(uWat,vP.xz/7.+vec2(uTime*.021,-uTime*.013)).xy-.5)*.42*n1+(texture2D(uWat,vP.zx/2.3-uTime*.03).xy-.5)*.22*n1+(texture2D(uWat,vP.xz/41.-uTime*.006).xy-.5)*.34*n2;w*=.20+.5*smoothstep(.3,.7,ns(vP.xz*.012+uTime*.01));gN=normalize(vec3(w.x,1.,w.y));gR=mix(.10,.30,smoothstep(.6,18.,fw));diffuseColor.rgb*=vec3(.42,.50,.42)*(.8+.35*ns(vP.xz*.006)+.12*ns(vP.xz*.05));');FL.nile.mat.metalness=.12;
 const bank=rings=>{const p=[],ix=[];for(const c of rings)for(let i=0;i+3<c.length;i+=2){const k=p.length/3;p.push(c[i]/10,-5,-c[i+1]/10,c[i+2]/10,-5,-c[i+3]/10,c[i+2]/10,gy(c[i+2]/10,c[i+3]/10),-c[i+3]/10,c[i]/10,gy(c[i]/10,c[i+1]/10),-c[i+1]/10);ix.push(k,k+1,k+2,k,k+2,k+3)}
@@ -117,6 +119,13 @@ await breath();flat('minor',0,0x54514d,.95,false,'vec3 du=vec3(.27,.225,.165)*tx
 flat('rail',0,0x4d443b,1,false,'diffuseColor.rgb*=.8+.4*step(.5,fract((vP.x+vP.z)*1.1));');
 flat('major',0,0x454545,.9,false,'vec3 du=vec3(.27,.225,.165)*tx(vP.xz/4.,6.);float dn=ns(vP.xz*.12)*.6+ns(vP.xz*.9)*.25+ns(vP.xz*5.)*.15;float pa=ns(vP.xz*.17);diffuseColor.rgb*=tx2(vP.xz,4.,3.4)*(.78+.34*ns(vP.xz*.25))*(1.-.24*smoothstep(.60,.64,pa));bmp(vP.xz/3.4,4.,.035);float oil=smoothstep(.70,.86,ns(vP.xz*.75)*.65+ns(vP.xz*3.1)*.35);diffuseColor.rgb*=1.-.4*oil;gR=mix(.95,.86,oil);diffuseColor.rgb=mix(diffuseColor.rgb,du,smoothstep(.62,.95,dn)*.28);');
 flat('walk',0,0x54514d,.9,false,'vec3 du=vec3(.27,.225,.165)*tx(vP.xz/4.,6.);float dn=ns(vP.xz*.12)*.6+ns(vP.xz*.9)*.25+ns(vP.xz*5.)*.15;float pa=ns(vP.xz*.17);diffuseColor.rgb*=tx2(vP.xz,4.,3.4)*(.78+.34*ns(vP.xz*.25))*(1.-.24*smoothstep(.60,.64,pa));bmp(vP.xz/3.4,4.,.035);float oil=smoothstep(.70,.86,ns(vP.xz*.75)*.65+ns(vP.xz*3.1)*.35);diffuseColor.rgb*=1.-.4*oil;gR=mix(.95,.86,oil);diffuseColor.rgb=mix(diffuseColor.rgb,du,smoothstep(.46,.86,dn)*.45);');
+// the squares of the big ground layers: [i,j] is the 1 km square (x east, z south) as the files name it
+const TL=TI?(()=>{const C=TI.cell,all=TI.cells.map(([i,j])=>({i,j,st:0,x:(i+.5)*C,z:(j+.5)*C})),dist=(q,x,z)=>Math.hypot(Math.max(Math.abs(q.x-x)-C/2,0),Math.max(Math.abs(q.z-z)-C/2,0)),
+  one=async(q,boot)=>{q.st=1;try{const d=await get(`lay_${q.i}_${q.j}.json`);for(const k in d)if(FL[k])flatFor(k,d[k]);q.st=2;if(!boot){nearN=-1;shR=0;dirty=3}}catch(e){q.st=0;q.no=performance.now()+6000;console.error(e)}};let busy=0;
+  return{first:async(x,z,r)=>{await Promise.all(all.filter(q=>dist(q,x,z)<r).map(q=>one(q,true)))},
+   // every picture or so: the nearest squares not yet there, two at a time, as far as the haze reaches (and 1.8 km at least)
+   step:(x,z,r)=>{if(busy>1)return;let b=null,bd=1e9;for(const q of all)if(!q.st&&!(performance.now()<q.no)){const d=dist(q,x,z);if(d<r&&d<bd){b=q;bd=d}}if(b){busy++;one(b).finally(()=>busy--)}}}})():null;
+if(TL){const f0=o.focus||cam.position;await TL.first(f0.x,f0.z,800)}
 await breath();const wear=initWear({T,U,FL,shade,S,phone,cam,wp});
 // ---- bridges
 const BS=bridgeSolids((x,y)=>gy(x,y));
@@ -180,7 +189,7 @@ let RN=phone?1300:3000,SB=4,SN=99;const streaming=q=>{if(q==='low')q={radius:Mat
 let oopsN=0;const oops=e=>{if(oopsN++<5)console.error(e)};
 let lite=0;const LV={cpu(){if(lite>=3)return false;lite++;if(lite===2)dyn=false;life.lighten();return'crowd'},gpu(){if(!post)return false;if(scl*pr>(phone?.95:1.0)){scl*=.86;size();return'size'}if(post.q>1){post.q--;scl=Math.min(1,scl*1.06);size();return'effects'}if(scl*pr>.86){scl*=.9;size();return'size'}if(post.q>0){post.q--;return'effects'}if(scl*pr>.62){scl*=.9;size();return'size'}return false},
  more(){if(!post)return false;const m=Math.min(1,(phone?1.25:1.6)/pr);if(scl<m*.97){scl=Math.min(m,scl*1.14);size();return true}if(post.q<(weak?Math.max(1,post.max-1):post.max)){post.q++;size();return true}return false},keep:()=>[scl,post?post.q:0],put(k){if(post){[scl,post.q]=k;size()}}};
-const sP=new T.Vector3(1e9,0,0);let sF=0;const stream=(ms)=>{if(tick++%20===0||sP.distanceToSquared(cam.position)>2e4||Math.abs(S.fog.far-sF)>300){sP.copy(cam.position);sF=S.fog.far;queue=[];const far=S.fog.far+420;for(const t of tiles.values()){const d=td(t);if(t.m&&d>RN*DEV.dd+700)drop(t);if(t.m)t.m.visible=d<far;else if(d<RN*DEV.dd)queue.push(t);if(t.fn!==t.list.length)queue.push(t);if(t.f)t.f.visible=(!t.m||!bmat.visible)&&d<far}queue.sort((a,b)=>td(b)-td(a))}
+const sP=new T.Vector3(1e9,0,0);let sF=0;const stream=(ms)=>{if(tick++%20===0||sP.distanceToSquared(cam.position)>2e4||Math.abs(S.fog.far-sF)>300){sP.copy(cam.position);sF=S.fog.far;queue=[];const far=S.fog.far+420;const ex=DEV.bd<1?1500*DEV.bd:1e9,RX=Math.min(RN*DEV.dd,ex);for(const t of tiles.values()){const d=td(t);if(t.m&&d>RX+700)drop(t);if(t.m)t.m.visible=d<far&&d<ex;else if(d<Math.min(RN*DEV.dd,ex+250))queue.push(t);if(t.fn!==t.list.length)queue.push(t);if(t.f)t.f.visible=(!t.m||!bmat.visible||d>=ex)&&d<far}queue.sort((a,b)=>td(b)-td(a))}
  const s=performance.now();let nb=0;while(queue.length&&performance.now()-s<ms&&nb<SN){nb++;const t=queue.pop();if(t.fn!==t.list.length)buildFar(t);else if(!t.m)buildTile(t);if(t.f)t.f.visible=!t.m||!bmat.visible;dirty=Math.max(dirty,2);shR=0}};
 {let d=0;for(const t of tiles.values()){buildFar(t);if(++d%12===0){say('Building the city',d/tiles.size*.55);await rest()}}}
 // ---- domes and minarets
@@ -191,7 +200,7 @@ await breath();const culls=[],spires=[];const domes=(D,N)=>{for(let i=0;i<D.leng
  const mn=new T.InstancedMesh(new T.LatheGeometry(mp.map(p=>new T.Vector2(...p)),12),st,N.length/4);for(let i=0;i<N.length/4;i++){const r=N[i*4+3]/10;M.makeScale(r,N[i*4+2]/10,r).setPosition(N[i*4]/10,gy(N[i*4]/10,N[i*4+1]/10),-N[i*4+1]/10);mn.setMatrixAt(i,M)}
  for(const m of[dm,mn]){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=22;S.add(m);culls.push(nearby(m,S))}};domes(L.domes[0],L.minarets[0]);
 // ---- trees and planting: kinds, places and drawing are in trees.js
-await breath();const TRS=initTrees({S,U,shade,phone,gy,cam}),treeSets=['g','f'],trees=arr=>TRS.more(treeSets.shift(),arr),treeLod=TRS.frame;TRS.lawns(L.green);
+await breath();const TRS=initTrees({S,U,shade,phone,gy,cam}),treeSets=['g','f'],trees=async arr=>{if(treeD.pending){treeD.load();await treeD.pending}return TRS.more(treeSets.shift(),arr)},treeLod=TRS.frame;TRS.lawns(L.green);
 // ---- land test for riding
 const land=L.bank[0];
 // the shore as short stretches sorted into bands 40 m high, so a look costs a handful of tests
@@ -201,7 +210,7 @@ const mons=[],onF=[],base=b=>BASE[b];
 let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS,honkBack:(x,y)=>emit('honk',{x,z:-y})};
 const LT=initLight({R,S,cam,U,world,sun});
 await breath();world.tahrir=TQ;const life=initLife(world);redetail=()=>life.refreshDetail();TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
-later(()=>initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e)));
+later(()=>treeD.load&&treeD.load().catch(e=>console.error(e)),1500);later(()=>initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e)));
 BR.start(world);BR.done=()=>{for(const e of life.dbg.E)e.bk=e.rm=undefined};onF.push(()=>BR.step(F,riding));
 wear.start(world,life);
 const tq=initTahrir({...world,FL,wp,mons},TQ);onF.push(tq.frame);
@@ -244,14 +253,15 @@ const frame=(dt,focus,_cam,m={})=>{const t0=performance.now();t00=t0;gapT=lastT?
  if(warm&&warm.left)warm.tick();
  wear.tick(F);
 
- stream(SB);if(nearSet.length&&(nearN!==nearSet.length||nearP.distanceToSquared(cam.position)>4e4||Math.abs(nearF-S.fog.far)>250)){nearN=nearSet.length;nearF=S.fog.far;nearP.copy(cam.position);for(const n of nearSet){const d=Math.hypot(n.x-cam.position.x,n.z-cam.position.z);n.m.visible=d<n.r&&d-n.s<nearF+350}}for(const q of culls)q(cam.position);for(const q of onF)q(cam);live=riding||flying||cam.position.y<1050;drawn=live||dirty>0||settle>0;if(drawn){U.uTime.value+=dt;if(live)try{life.update(dt,F,riding,cam,rider)}catch(e){oops(e)}life.show(live);
+ stream(SB);if(TL&&tick%6===1)TL.step(cam.position.x,cam.position.z,Math.max(1800,S.fog.far*1.15));if(nearSet.length&&(nearN!==nearSet.length||nearP.distanceToSquared(cam.position)>4e4||Math.abs(nearF-S.fog.far)>250)){nearN=nearSet.length;nearF=S.fog.far;nearP.copy(cam.position);for(const n of nearSet){const d=Math.hypot(n.x-cam.position.x,n.z-cam.position.z);n.m.visible=d<n.r&&d-n.s<nearF+350}}for(const q of culls)q(cam.position);for(const q of onF)q(cam);live=riding||flying||cam.position.y<1050;drawn=live||dirty>0||settle>0;if(drawn){U.uTime.value+=dt;if(live)try{life.update(dt,F,riding,cam,rider)}catch(e){oops(e)}life.show(live);
   const k=riding?1:clamp((cam.position.y-F.y)/500,0,1);const z=clamp((-8200-cam.position.x)/1500,0,1);const up=riding?0:Math.max(0,cam.position.y-500);S.fog.near=((riding?90:200+(phone?1500:2200)*k)+z*500+up*1.1)*Math.sqrt(DEV.dd);S.fog.far=((riding?2600:3000+(phone?4500:7500)*k)+z*(riding?2600:2200)+up*2.6)*DEV.dd;treeLod();shadow();sky.position.copy(cam.position);if(t0-envAt>400||!envAt){if(!envAt)reflect();envAt=t0||1}skyAt(F.x,F.z,riding?0:flying?Math.max(0,cam.position.y-F.y)*.55:cam.position.distanceTo(F)*.55);{let sh=0;if(riding&&U.uNight.value<.5){const p=cam.position,d=sunDir;for(let s=2;s<70&&!sh;s+=3){const x=p.x+d.x*s,z=p.z+d.z*s,b=inBuilding(x,-z);if(b>=0&&BL[b][0]/10+BASE[b]>p.y+d.y*s)sh=1}}const k=(riding?1.32+.62*sh:1.34)+U.uNight.value*.35;expo+=(k-expo)*Math.min(1,dt*1.6);R.toneMappingExposure=expo}if(live&&dyn&&!phone&&(riding||cam.position.y-F.y<130)&&++shF2%3===0)R.shadowMap.needsUpdate=true;U.uFr.value=(U.uFr.value+5.588238)%1000;if(dirty>0)settle=14;if(warm)warm.tick()}
  return drawn};
 // draws the picture through the post chain (or straight, when the chain is off)
 const render=()=>{R.info.reset();shNow.calls=shNow.triangles=0;SP.begin();if(post)post.render(lastDt,{view:SP.view,riding,ex:expo,dist:riding?5:flying?Math.max(5,cam.position.y-F.y):cam.position.distanceTo(F),blur:blurO??(riding?.62:flying?.5:.32),air:riding?.00009:.00004,eye:cam.position.y});else{SP.view();R.render(S,cam)}SP.done();camStat.calls=R.info.render.calls-shNow.calls;camStat.triangles=R.info.render.triangles-shNow.triangles;{const sc=post?post.scene:R.info.render;camStat.scene={calls:(post?sc.calls:camStat.calls)-(post?shNow.calls:0),triangles:(post?sc.triangles:camStat.triangles)-(post?shNow.triangles:0)};camStat.post={calls:camStat.calls-camStat.scene.calls,triangles:camStat.triangles-camStat.scene.triangles};shAge=shNow.calls?0:shAge+1;shMean.calls+=(shNow.calls-shMean.calls)*.05;shMean.triangles+=(shNow.triangles-shMean.triangles)*.05}if(dirty>0)dirty--;else if(settle>0)settle--;
  SP.end();if(live&&!document.hidden&&qual==='auto')SP.judge(gapT,performance.now()-t00,LV)};
 shiny.push(...tq.mats,bmat,fmat,FL.nile.mat,FL.pond.mat,...life.shiny);FL.nile.mat.envMapIntensity=1.;FL.pond.mat.envMapIntensity=1.;bmat.envMapIntensity=fmat.envMapIntensity=.9;post=initPost(R,S,cam,U,{phone,sunDir});if(post){pr=Math.min(devicePixelRatio,touch?1.7:weak?1.25:1.75);R.setPixelRatio(pr);autoQ()}if(o.quality!==undefined&&o.quality!=='auto')setQ(+o.quality);await breath();size();await breath();setTime(o.hour??16.25);await breath();
-X.loadSurfaces(U,R,small).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e));later(()=>Promise.all([X.loadWalkers(small),X.loadCars(phone)]).then(([w,c])=>{life.real(w,c,X.Swarm);shiny.push(...life.shiny);envAt=0;dirty=3}).catch(e=>console.error(e)));
+X.loadSurfaces(U,R,small).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e));if(dt0.name==='laptop')later(()=>X.loadSurfaces(U,R,true,false).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e)),2500);// a laptop gets the small pictures first and the better ones once it is up
+later(()=>Promise.all([X.loadWalkers(small),X.loadCars(phone)]).then(([w,c])=>{life.real(w,c,X.Swarm);shiny.push(...life.shiny);envAt=0;dirty=3}).catch(e=>console.error(e)));
 let marks=null;const lmW={tahrir:TQ,T,S,U,cam,phone,shade,wp,get,rest,mons,gy,dirty:()=>{shR=0;dirty=3}};later(()=>initLandmarks(lmW).then(async m=>{marks=world.marks=m;gez.marks(m).then(()=>{shR=0;dirty=3});shiny.push(m.mat);m.mat.envMapIntensity=.9;envAt=0;onF.push(m.frame);dirty=3;shR=0;for(const [h,r] of await get('lm_solid.json')){if(gem.old(r))continue;addB([h,'w','',0,r,9])}}).catch(e=>console.error(e)));
 later(()=>initLions({...lmW,world,solid:(h,r)=>addB([h,'w','',0,r,9])}).then(l=>{world.lions=l;shiny.push(l.mat);l.mat.envMapIntensity=1;envAt=0;onF.push(l.frame);shR=0;dirty=3}).catch(e=>console.error(e)));
 later(()=>harb.start({...lmW,shiny},()=>marks,BL).then(h=>{onF.push(h.frame);envAt=0}).catch(e=>console.error(e)));
@@ -271,14 +281,15 @@ if(warm){reflect();envAt=1;await breath();if(post)post.warm(warm);life.show(fals
 
 // ---- the city, handed over
 const api=createApi({T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get,L,OC});
-await api.load().catch(e=>console.error(e));
+if(dt.defer)later(()=>api.load().catch(e=>console.error(e)),600);else await api.load().catch(e=>console.error(e));// street names and quiet courts are not for the first picture on a light detail
+
 frame(.016,F,cam);render();await breath();fireFirst();warm?.rest();SP.reset();
 let audio=null,hostCtx=null,hostOut=null,disposed=false;
 // the city's own sound (ambience, horns, the call to prayer): only when asked for, and it starts on the first gesture on the page
 const snd=o.sound?initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>null,riding:()=>false,hour:()=>clock.hour,share:()=>.7,host:true}):null;if(snd)onF.push(snd.frame);
 const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(c=>markers.tick(performance.now()/1e3,c));
 const stats=()=>({camera:{...camStat,scene:{...camStat.scene},post:{...camStat.post}},shadow:{...shStat,age:shAge,mean:{...shMean}}});
-const setDetail=d=>{dt=resolveDetail(d&&typeof d==='object'&&!d.name?{...d,name:dt.name}:d,touch,undefined);applyDetail(dt);life.crowd(.7*dt.crowd);tick=0;shR=0;dirty=3;return{...dt}};
+const setDetail=d=>{dt=resolveDetail(d&&typeof d==='object'&&!d.name?{...d,name:dt.name}:d,touch,undefined);applyDetail(dt);life.crowd(.7*dt.crowd);life.refreshDetail();tick=0;shR=0;dirty=3;return{...dt}};
 const city={hostRenderOrder:100,streaming,setDetail,get detail(){return{...dt}},groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,kerbAt:api.kerbAt,kerbHeight:api.KERB,removeBuilding:(a,b)=>{const id=api.buildingId(a,b);if(id<0)return null;return removeB([id])[0]||null},
  origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:OU?[...CREDITS,...OU.credits]:CREDITS,
  onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved:api.onSolidsRemoved,

@@ -1,5 +1,6 @@
 // Photographic surfaces, light, people, cars and trees. Loaded once; everything here is shared by the whole city.
 import {fetch} from './base.js';
+import {sfx,DEV} from './lod.js';
 import * as T from 'three';
 import './post.js';
 import {crowdModels} from './crowd.js';
@@ -38,11 +39,11 @@ export const GL_SKY=`float lum3(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 // three captured skies (0 day, 1 low sun, 2 night), turned so their sun stands where ours does
 vec3 skyT(vec3 n,float k){vec3 s=uSun;float a=atan(n.z,n.x)-(k<1.5?atan(s.z,s.x):0.),v=acos(clamp(n.y,-.2,1.))/3.14159265*256./184.;vec2 u=vec2(a/6.2831853+.5,(clamp(v,.004,.994)+k)/3.);vec4 t=textureLod(uSkyT,u,0.);return t.rgb*t.rgb*16.*t.a*t.a;}
 `;
-const loadSky=async()=>{const b=await img('sky.webp');return pic(b,{generateMipmaps:false,minFilter:T.LinearFilter,wrapT:T.ClampToEdgeWrapping})};
-export async function loadSurfaces(U,R,phone){const s=phone?'_s':'',[c,h,w,l,sk,sn]=await Promise.all([img(`surf${s}.webp`),img(`relief${s}.webp`),img('water.webp'),img(`trees${s}.webp`),loadSky(),img(`signs${s}.webp`)]);U.uSign.value=pic(sn,{colorSpace:T.SRGBColorSpace,anisotropy:phone?4:8,wrapS:T.ClampToEdgeWrapping,wrapT:T.ClampToEdgeWrapping});
+const loadSky=async xs=>{const b=await img(xs?'sky_s.webp':'sky.webp');return pic(b,{generateMipmaps:false,minFilter:T.LinearFilter,wrapT:T.ClampToEdgeWrapping})};
+export async function loadSurfaces(U,R,phone,xs=DEV.xs){const s=xs?'_xs':phone?'_s':'',old=[U.uSurf,U.uNrm,U.uWat,U.uLeaf,U.uSkyT,U.uSign].map(u=>u&&u.value),[c,h,w,l,sk,sn]=await Promise.all([img(`surf${s}.webp`),img(`relief${s}.webp`),img('water.webp'),img(`trees${s}.webp`),loadSky(xs),img(`signs${s}.webp`)]);U.uSign.value=pic(sn,{colorSpace:T.SRGBColorSpace,anisotropy:phone?4:8,wrapS:T.ClampToEdgeWrapping,wrapT:T.ClampToEdgeWrapping});
  const N=c.width,cv=document.createElement('canvas');cv.width=N;cv.height=c.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(h,0,0);const H=g.getImageData(0,0,N,c.height).data;g.drawImage(c,0,0);const C=g.getImageData(0,0,N,c.height).data,D=new Uint8Array(C.buffer);for(let i=0;i<D.length;i+=4)D[i+3]=H[i];cv.width=0;
  const t=new T.DataArrayTexture(D,N,N,8);Object.assign(t,{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:phone?4:Math.min(8,R.capabilities.getMaxAnisotropy()),needsUpdate:true});
- U.uSurf.value=t;const nd=normals(D,N),nt=new T.DataArrayTexture(nd,N,N,8);Object.assign(nt,{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:phone?2:Math.min(8,R.capabilities.getMaxAnisotropy()),needsUpdate:true});U.uNrm.value=nt;U.uSkyT.value=sk;U.uWat.value=pic(w,{anisotropy:4});U.uLeaf.value=pic(l,{colorSpace:T.SRGBColorSpace,anisotropy:phone?2:6,wrapS:T.ClampToEdgeWrapping,wrapT:T.ClampToEdgeWrapping})}
+ U.uSurf.value=t;const nd=normals(D,N),nt=new T.DataArrayTexture(nd,N,N,8);Object.assign(nt,{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:phone?2:Math.min(8,R.capabilities.getMaxAnisotropy()),needsUpdate:true});U.uNrm.value=nt;U.uSkyT.value=sk;U.uWat.value=pic(w,{anisotropy:4});U.uLeaf.value=pic(l,{colorSpace:T.SRGBColorSpace,anisotropy:phone?2:6,wrapS:T.ClampToEdgeWrapping,wrapT:T.ClampToEdgeWrapping});for(const o of old)if(o&&o.dispose)o.dispose()}
 // ---- how much sky each spot can see: footprints and heights around the viewer, blurred
 export function skyMap(U,{BL,box,grid,gk,GRID}){const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true}),A=new Uint8Array(N*N*4),t=new T.DataTexture(A,N,N);t.magFilter=t.minFilter=T.LinearFilter;U.uAO.value=t;
  let X=1e9,Y=1e9,Sz=0,n0=0;const a=new Float32Array(N*N),b=new Float32Array(N*N),tmp=new Float32Array(N*N);

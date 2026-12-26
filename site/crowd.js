@@ -1,7 +1,7 @@
 // The people of the street: 29 different bodies on one shared skeleton, bent on the graphics card, dressed in any
 // colour, with bags, glasses, caps and phones. Behaviour (cafés, groups, crossing the road) is in the second half.
 import * as T from 'three';
-import {pack,sendPack,rg,ri} from './lod.js';
+import {pack,sendPack,rg,ri,lite,DEV} from './lod.js';
 import {initGround,NBR,RAMP} from './plaza.js';
 import {initGather,NG,NH} from './gather.js';
 const V3=(x,y,z)=>new T.Vector3(x,y,z),ANC=7,CAP=28,EYE=29,GRIP=30,GLASS=31,PHONE=32,TORSO=33,TEL=34;
@@ -34,7 +34,7 @@ export async function crowdModels({b,H,o0},map,phone){const use=H.crowd.map((k,i
     let e=((c.row+f)*Wd+u*ST)*4;for(let i=0;i<(NB+ANC)*12;i++)P[e++]=half(S[i])}}
   const mk=([nv,ni,a,n,t,w,r,x])=>{const G=new T.BufferGeometry(),p=new Int16Array(b,o0+a,nv*3),bw=new Uint8Array(b,o0+w,nv*8),B=new Uint16Array(nv*4),Wt=new Uint8Array(nv*4),q=new Float32Array(nv*3),n8=new Int8Array(b,o0+n,nv*3),r8=new Uint8Array(b,o0+r,nv*2),N4=new Int8Array(nv*4),R4=new Uint8Array(nv*4);for(let i=0;i<nv;i++){N4[i*4]=n8[i*3];N4[i*4+1]=n8[i*3+1];N4[i*4+2]=n8[i*3+2];R4[i*4]=r8[i*2];R4[i*4+1]=r8[i*2+1]}for(let i=0;i<nv*3;i++)q[i]=p[i]/16000;for(let i=0;i<nv;i++)for(let c=0;c<4;c++){B[i*4+c]=u*ST+bw[i*8+c]*3;Wt[i*4+c]=bw[i*8+4+c]}
    G.setAttribute('position',new T.BufferAttribute(q,3));G.setAttribute('normal',new T.BufferAttribute(N4,4,true));G.setAttribute('aT',new T.BufferAttribute(new Uint16Array(b,o0+t,nv*2),2,true));G.setAttribute('aB',new T.BufferAttribute(B,4));G.setAttribute('aW',new T.BufferAttribute(Wt,4,true));G.setAttribute('aR',new T.BufferAttribute(R4,4));G.setIndex(new T.BufferAttribute(new Uint16Array(b,o0+x,ni),1));return G};
-  info.geo=k.lod.map(mk);info.col=u*ST;kinds.push(info)}
+  info.geo=k.lod.map(mk);{const l2=lite(info.geo[info.geo.length-1],.3,70);if(l2)info.geo.push(l2)}info.col=u*ST;kinds.push(info)}
  const tex=new T.DataTexture(P,Wd,Ht,T.RGBAFormat,T.HalfFloatType);tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true;return{kinds,clip,tex,map,Wd,Ht}}
 const POSE=`uniform highp sampler2D uPose;uniform highp vec2 uPS;
 vec4 b0,b1,b2;void bn(float c,float w,float y){b0+=w*textureLod(uPose,vec2((c+.5)*uPS.x,y),0.);b1+=w*textureLod(uPose,vec2((c+1.5)*uPS.x,y),0.);b2+=w*textureLod(uPose,vec2((c+2.5)*uPS.x,y),0.);}
@@ -74,8 +74,8 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
  dress(i,{top,bot,scarf=[1,1,1],hair=[1,1,1],skin,fat=0,pat=0,ps=20,dark=0,spat=0}){this.look.set([...top,pat,...bot,0,...scarf,spat,...hair,0,...skin,0,fat*.05,ps,dark,0],i*LK*4);this.lt.needsUpdate=true}
  give(i,a,c){this.acc[i]|=1<<a;if(c)this.ac.set(c,(i*this.am.length+a)*3)}
  take(i,a){this.acc[i]&=~(1<<a)}
- flush(cam){const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10],M=this.mats,N2=this.near**2,F2=this.far**2,A2=this.farA**2,na=this.am.length;for(const l of this.m){l[0].count=l[1].count=0}for(const m of this.am)m.count=0;
-  for(let i=0;i<this.count;i++){const o=i*16;if(M[o+5]===0)continue;const dx=M[o+12]-cx,dy=M[o+13]+.9-cy,dz=M[o+14]-cz,d=dx*dx+dy*dy+dz*dz;if(d>F2)continue;if(d>150&&dx*fx+dy*fy+dz*fz<-3)continue;const kd=this.kinds[this.kind[i]],l=this.m[this.kind[i]];let m=l[d<N2?0:1];if(m.count>=m.instanceMatrix.count)m=l[1];
+ flush(cam){const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10],M=this.mats,pl=DEV.pl,N2=(this.near*Math.max(.45,pl))**2,M2=(70*pl)**2,F2=this.far**2,A2=(this.farA*Math.max(.5,pl))**2,na=this.am.length;for(const l of this.m){l[0].count=l[1].count=0;if(l[2])l[2].count=0}for(const m of this.am)m.count=0;
+  for(let i=0;i<this.count;i++){const o=i*16;if(M[o+5]===0)continue;const dx=M[o+12]-cx,dy=M[o+13]+.9-cy,dz=M[o+14]-cz,d=dx*dx+dy*dy+dz*dz;if(d>F2)continue;if(d>150&&dx*fx+dy*fy+dz*fz<-3)continue;const kd=this.kinds[this.kind[i]],l=this.m[this.kind[i]];let m=l[d<N2?0:pl<1&&l.length>2&&d>M2?2:1];if(m.count>=m.instanceMatrix.count)m=l[1];
    const ca=this.cl[this.ca[i]],cb=this.cl[this.cb[i]],ra=ca.row+this.ta[i]*ca.f,rb=cb.row+this.tb[i]*cb.f,w=this.mx[i],mx=w*w*(3-2*w),p=i*3,pm=this.pm,vx=M[o+12]-pm[p],vy=M[o+13]-pm[p+1],vz=M[o+14]-pm[p+2],ok=vx*vx+vy*vy+vz*vz<9;
    this.put(m,o,i,ra,rb,mx,this.fd[i],ok?vx:0,ok?vy:0,ok?vz:0);if(d<A2&&this.acc[i])for(let a=0;a<na;a++)if(this.acc[i]>>a&1){const q=this.am[a];if(q.count<q.instanceMatrix.count){{const c=q.count*27+24,s=(i*na+a)*3,X=q.pk.array;X[c]=this.ac[s];X[c+1]=this.ac[s+1];X[c+2]=this.ac[s+2]}const t=Math.min(1,(this.farA-Math.sqrt(d))/(this.farA*.2));this.put(q,o,kd.col+q.bone*3,ra,rb,mx,this.fd[i]*t,ok?vx:0,ok?vy:0,ok?vz:0)}}}
   for(const m of this.all()){m.visible=this.on&&m.count>0;if(m.count)sendPack(m)}

@@ -2,7 +2,7 @@
 import {fetch} from './base.js';
 // goods on the pavement, lit signs, and a few famous places at their true addresses.
 // world.stores = {emitters, spots, version}: lights for the street, and where sellers, customers and guests belong.
-import {split,rg,ri} from './lod.js';
+import {split,rg,ri,sfx} from './lod.js';
 import {hi,floors,isShop,signOf} from './facade.js';
 import {keepAlpha} from './post.js';
 // what each of the 64 signs sells (see signs.py)
@@ -20,7 +20,7 @@ const AWN=[0x7e2620,0x1f5a4a,0x27457c,0xb8791c,0x5b6e2c,0x7d3a55].map(lin),PAINT
 export function initStores(w){
 const {T,S,U,BL,shade,phone,gy,base,walls,inBuilding}=w,rnd=(a,b,c)=>hi(a&1023,b,c);
 const AT={uStA:{value:null},uStO:{value:new T.Vector4(0,0,1,1)}};{const t=new T.DataTexture(new Uint8Array([120,105,85,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;AT.uStA.value=t}
-fetch(`stores${phone?'_s':''}.webp`).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;t.needsUpdate=true;AT.uStA.value=t}).catch(e=>console.error(e));
+fetch(`stores${sfx(phone)}.webp`).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;t.needsUpdate=true;AT.uStA.value=t}).catch(e=>console.error(e));
 
 // ==== modelling kit. Every corner knows which part of the shop's own size it follows (aA), its colour (aC: rgb, roughness), its finish (aT: u, v, finish, option bit)
 const M0=0,TINT=1,PIC=2,SIGN=3,STEEL=4,GLASS=5,TUBE=6,BULB=7,WOODM=8,STONE=9,FOOD=10,STRIPE=11,COAL=12,LETTER=13,LITPIC=14,TINT2=15,BRICKT=16;

@@ -24,4 +24,5 @@ export const pack=(m,cap,defs)=>{const st=16+defs.reduce((s,d)=>s+d[1],0),b=new 
  sendPack=m=>{const b=m.pk;b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.stride);b.needsUpdate=true};
 
 // Distances and amounts for three kinds of device: phone, laptop with shared graphics, everything else. mid says how far the laptop goes from the first to the last
-export const DEV={mid:0,dd:1,lod:1,sh:3},rg=(ph,a,b)=>ph?a+(b-a)*DEV.mid:b,ri=(ph,a,b)=>Math.round(rg(ph,a,b));
+// xs: the smallest picture files (the small details), which a first picture can afford. sfx() gives the picture file's ending for the device and detail
+export const DEV={mid:0,dd:1,lod:1,sh:3,pr:1,pl:1,bd:1,xs:false},sfx=(ph,xs=true)=>DEV.xs&&xs?'_xs':ph||DEV.xs?'_s':'',rg=(ph,a,b)=>ph?a+(b-a)*DEV.mid:b,ri=(ph,a,b)=>Math.round(rg(ph,a,b));

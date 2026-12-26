@@ -1,6 +1,6 @@
 // Worn ground: patched, cracked and dusty roads, tired paint, broken paving, manholes and a little litter.
 import {fetch} from './base.js';
-import {rg,ri} from './lod.js';
+import {rg,ri,sfx} from './lod.js';
 import {trashAt,TRASH} from './open.js';
 // A small map around the viewer tells every ground pixel which street it belongs to, so wear follows the driving direction.
 const HEAD=`uniform sampler2D uWr,uWf;uniform highp sampler2D uWs;uniform vec4 uWo;uniform vec4 uTq;float tqF(vec2 p){return 1.-smoothstep(0.,24.,length(max(abs(p-uTq.xy)-uTq.zw,0.)));}// newly laid ground round Tahrir Square
@@ -86,7 +86,7 @@ const sg=new Float32Array(256*3*SH*4),sT=new T.DataTexture(sg,256*3,SH,T.RGBAFor
 U.uWr={value:px(0,0,128,0)};U.uWf={value:fT};U.uWs={value:sT};U.uWo={value:new T.Vector4(1e7,1e7,1/N,0)};U.uWl={value:new T.Vector3(0,0,1)};U.uTq={value:new T.Vector4(-575,488,122,222)};
 const kinds={major:roadFS(2,phone),minor:roadFS(1,phone),walk:roadFS(0,phone),side:paveFS(false,phone),prom:paveFS(true,phone)};
 for(const k in kinds){const f=FL[k],mk=f.make,on=m=>shade(m,'',wp,HEAD,kinds[k]);on(f.mat);f.make=l=>on(mk(l))}
-(async()=>{const r=await fetch(phone?'wear_s.webp':'wear.webp');if(!r.ok)throw Error('wear');const b=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),M=b.width,c=document.createElement('canvas');c.width=M;c.height=M*4;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,M,M*4).data,o=new Uint8Array(M*M*4);for(let k=0;k<4;k++)for(let i=0,q=k*M*M*4;i<M*M;i++)o[i*4+k]=d[q+i*4];c.width=0;
+(async()=>{const r=await fetch('wear'+sfx(phone)+'.webp');if(!r.ok)throw Error('wear');const b=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),M=b.width,c=document.createElement('canvas');c.width=M;c.height=M*4;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,M,M*4).data,o=new Uint8Array(M*M*4);for(let k=0;k<4;k++)for(let i=0,q=k*M*M*4;i<M*M;i++)o[i*4+k]=d[q+i*4];c.width=0;
  const t=new T.DataTexture(o,M,M);Object.assign(t,{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:phone?2:4,needsUpdate:true});U.uWr.value=t})().catch(e=>console.error(e));
 // ---- which street is this? one square metre per cell, nearest street and how close the next crossing is
 let W=null,L=null,E=null,job=null,ljob=null,fx=1e9,fz=1e9,nE=0,lx=1e9,lz=1e9;const best=new Float32Array(N*N),smo=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x)},fr=x=>x-Math.floor(x),h1=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};

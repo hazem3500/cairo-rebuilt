@@ -54,7 +54,7 @@ const tFirst=performance.now()-t0;
 const res=()=>performance.getEntriesByType('resource').map(r=>({n:r.name.replace(location.origin+location.pathname.replace(/[^/]*$/,''),''),b:r.encodedBodySize||0,t:r.responseEnd,type:r.initiatorType}));
 const firstRes=res(),sum=a=>a.reduce((s,r)=>s+r.b,0);
 const out={q:Object.fromEntries(q),vp:[innerWidth,innerHeight,devicePixelRatio],tFirst:Math.round(tFirst),
- first:{bytes:sum(firstRes),js:sum(firstRes.filter(r=>/\.js$/.test(r.n))),files:firstRes.length,top:firstRes.sort((a,b)=>b.b-a.b).slice(0,14).map(r=>r.n+' '+r.b)},poses:[],ride:null,errors:[]};
+ first:{bytes:sum(firstRes),js:sum(firstRes.filter(r=>/\.js$/.test(r.n))),files:firstRes.length,top:firstRes.sort((a,b)=>b.b-a.b).slice(0,14).map(r=>r.n+' '+r.b),all:firstRes.map(r=>r.n+' '+r.b+' '+Math.round(r.t))},poses:[],ride:null,errors:[]};
 addEventListener('error',e=>out.errors.push(String(e.message)));
 const ce=console.error;console.error=(...a)=>{out.errors.push(a.map(String).join(' ').slice(0,200));ce(...a)};
 const cw=console.warn;console.warn=(...a)=>{out.errors.push('warn '+a.map(String).join(' ').slice(0,200));cw(...a)};
@@ -87,6 +87,17 @@ const settle=async ms=>{const t=performance.now();while(performance.now()-t<ms)a
 (async()=>{
  await settle(+q.get('settle')||6000);
  if(q.has('gldiag')){DIAG.on=true;DIAG.stride=1;for(let i=0;i<8;i++){place([az.c[0]+i*40,az.c[1],az.c[2]],az.t);await new Promise(r=>requestAnimationFrame(r))}DIAG.on=false;out.diag={draws:DIAG.n,issues:[...DIAG.issues].sort((a,b)=>b[1]-a[1]).slice(0,60)}}
+ if(q.has('float')){ // balconies, shutters and boxes with no wall near them: scans the street props while the camera jumps about and the detail is switched
+  const PR=city.core.life.dbg.props,seg=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/l));return Math.hypot(px-ax-dx*t,pz-az-dz*t)};
+  const scan=()=>{const out=[];let n=0;for(const [nm,m] of Object.entries(PR)){if(!m.visible)continue;const a=m.instanceMatrix.array;for(let i=0;i<m.count;i++){const x=a[i*16+12],y=a[i*16+13],z=a[i*16+14];if(Math.hypot(x-camera.position.x,z-camera.position.z)>70)continue;n++;let ok=false;
+    for(const s of city.solidsNear(x,z,5)){if(s.kind!=='building')continue;if(y<s.base-1.5||y>s.top+3.5)continue;const r=s.ring;let d=1e9;for(let k=0,j=r.length-2;k<r.length;j=k,k+=2)d=Math.min(d,seg(x,z,r[j],r[j+1],r[k],r[k+1]));if(d<4.2||city.insideBuilding(x,z)){ok=true;break}}
+    if(!ok)out.push([nm,+x.toFixed(1),+y.toFixed(1),+z.toFixed(1)])}}return{n,floating:out}};
+  const bz=city.landmarks.find(l=>l.id==='bab-zuweila'),A0=[az.t[0],az.t[2]],dx=bz.x-A0[0],dz=bz.z-A0[1],L=Math.hypot(dx,dz),u=[dx/L,dz/L],res=[],det=['phone','laptop','full'];
+  const at=async(d,k,fast)=>{const x=A0[0]+u[0]*d,z=A0[1]+u[1]*d,g=city.groundAt(x,z)+1.7;place([x,g,z],[x+u[0]*k,g,z+u[1]*k]);for(let i=0;i<(fast?2:40);i++)await new Promise(r=>requestAnimationFrame(r))};
+  let worst=0;for(let round=0;round<3;round++){for(const dn of det){city.setDetail(dn);await at(-15,60,true);let s=scan();res.push([dn,'switch',s.n,s.floating.length]);worst=Math.max(worst,s.floating.length);if(s.floating.length)out.floatSample=out.floatSample||s.floating.slice(0,8);
+    for(const d of[-60,40,160,10,230,-20,120]){await at(d,60,true);s=scan();res.push([dn,d,s.n,s.floating.length]);worst=Math.max(worst,s.floating.length);if(s.floating.length&&!out.floatSample)out.floatSample=s.floating.slice(0,8)}
+    await at(60,60,false);s=scan();res.push([dn,'settled',s.n,s.floating.length]);worst=Math.max(worst,s.floating.length);if(s.floating.length)out.floatSample=out.floatSample||s.floating.slice(0,8)}}
+  out.float={worst,res};out.done=true;return}
  if(q.has('old')){const bz=city.landmarks.find(l=>l.id==='bab-zuweila'),A0=[az.t[0],az.t[2]],dx=bz.x-A0[0],dz=bz.z-A0[1],L=Math.hypot(dx,dz),u=[dx/L,dz/L],d=+q.get('old')||25,x=bz.x-u[0]*d,z=bz.z-u[1]*d,g=city.groundAt(x,z)+1.7;place([x,g,z],[x+u[0]*80,g,z+u[1]*80]);await settle(+q.get('pose')||6000);out.old={x,z,L,bz:[bz.x,bz.z]};out.done=true;return}
  const street=(from,to,h=2.4)=>{const dx=to[0]-from[0],dz=to[2]-from[2];return{c:[from[0],city.groundAt(from[0],from[2])+h,from[2]],t:[to[0],city.groundAt(to[0],to[2])+h,to[2]]}};
  const poses=[['azhar-view',az.c,az.t],['muizz-view',mz.c,mz.t]];

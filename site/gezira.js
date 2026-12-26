@@ -6,7 +6,7 @@ const TAU=Math.PI*2,FAR=-3e6;let D=null;
 // right kind of building for the mapped blocks that stay (x, y, kind): 5 Belle Epoque, 6 1960s concrete
 export const TYPE_AT=[];
 // the trees, hedges and flower beds of the Opera grounds (gz_trees.json, from gz_opera_plan.py) take the place of whatever trees.json has inside that outline
-export const withOpera=get=>async f=>{if(f!=='trees.json')return get(f);const [d,o]=await Promise.all([get(f),get('gz_trees.json')]),c=d.c,Z=o.z,un=(b,A)=>new A(Uint8Array.from(atob(b),v=>v.charCodeAt(0)).buffer),en=a=>{const u=new Uint8Array(a.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},
+export const withOpera=get=>async f=>{if(f!=='trees.json'&&f!=='trees_c.json')return get(f);const [d,o]=await Promise.all([get(f),get('gz_trees.json')]),c=d.c,Z=o.z,un=(b,A)=>new A(Uint8Array.from(atob(b),v=>v.charCodeAt(0)).buffer),en=a=>{const u=new Uint8Array(a.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},
  inZ=(x,y)=>{let r=false;for(let i=0,j=Z.length-2;i<Z.length;j=i,i+=2)if((Z[i+1]>y)!==(Z[j+1]>y)&&x<(Z[j]-Z[i])*(y-Z[i+1])/(Z[j+1]-Z[i+1])+Z[i])r=!r;return r},P=un(c.p,Int32Array),Q=un(c.q,Uint8Array),l=un(c.l,Int32Array),p=[],q=[],k=[];
  for(let i=0;i<c.n;i++)if(!inZ(P[i*2],P[i*2+1])){p.push(P[i*2],P[i*2+1]);for(let j=0;j<5;j++)q.push(Q[i*5+j])}for(let i=0,n;i<l.length;i+=n){n=l[i]===0?5:4;if(!inZ(l[i+1],l[i+2]))for(let j=0;j<n;j++)k.push(l[i+j])}
  for(const v of un(o.p,Int32Array))p.push(v);for(const v of un(o.q,Uint8Array))q.push(v);for(const v of un(o.l,Int32Array))k.push(v);d.c={n:p.length/2,p:en(Int32Array.from(p)),q:en(Uint8Array.from(q)),l:en(Int32Array.from(k))};return d};

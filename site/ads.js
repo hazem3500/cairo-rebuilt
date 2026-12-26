@@ -1,5 +1,6 @@
 // Outdoor advertising: billboards on steel poles and towers beside the flyovers, rooftop frames, boards hung on bridge sides, light boxes on lamp
 import {fetch} from './base.js';
+import {sfx} from './lod.js';
 // posts, road gantries, street panels and LED screens. Every advert is invented (ads_art.py draws them). x east, y north, z up here; metres.
 // Two instanced meshes carry everything: 'faces' (the cases with their pictures) and 'steel' (poles, lattice, ladders, walkways).
 import * as T from 'three';
@@ -110,7 +111,7 @@ export const putMem=(M,i,m)=>{M.instanceMatrix.array.set(m.m,i*16);M.geometry.at
 const pack=l=>{const m=new Float32Array(l.length*16),k=new Float32Array(l.length*4);l.forEach((q,i)=>{m.set(q.m,i*16);k.set(q.k,i*4)});return{m,k}},putMany=(M,j,b,n)=>{M.instanceMatrix.array.set(n*16===b.m.length?b.m:b.m.subarray(0,n*16),j*16);M.geometry.attributes.iK.array.set(n*4===b.k.length?b.k:b.k.subarray(0,n*4),j*4);return j+n};
 const ON={v:true};
 const flush=(m,n)=>{m.count=n;m.visible=n>0&&ON.v;for(const a of[m.instanceMatrix,...['iR','iQ','iK'].map(k=>m.geometry.attributes[k])])if(a){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}};
-export const loadArt=async(U,phone)=>{const b=await createImageBitmap(await(await fetch(phone?'ads_s.webp':'ads.webp')).blob(),{imageOrientation:'flipY',premultiplyAlpha:'none'}),t=new T.Texture(b);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?4:8;t.needsUpdate=true;U.uAdT.value=t;U.uAdT.on=true;return t};
+export const loadArt=async(U,phone)=>{const b=await createImageBitmap(await(await fetch('ads'+sfx(phone)+'.webp')).blob(),{imageOrientation:'flipY',premultiplyAlpha:'none'}),t=new T.Texture(b);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?4:8;t.needsUpdate=true;U.uAdT.value=t;U.uAdT.on=true;return t};
 
 // ==== where they stand
 const G=(la,lo)=>[(lo-31.241)*96410,(la-30.049)*110850];

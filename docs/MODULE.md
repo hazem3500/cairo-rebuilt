@@ -74,7 +74,15 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 - `crowd`: times the people and traffic, through the same call the game uses.
 - `defer`: start the heavy extras (people and car models, far landmarks, the lions, the harbour, cats, the road to the pyramids) only after the first picture. On for `'laptop'` and `'phone'`, off for `'full'`.
 - `'phone'` also loads the phone textures and sets `city.phone`. `'laptop'` and `'full'` keep the device's own setting. `setDetail` changes the numbers above at any time, not the textures or counts chosen at load.
+- `props`: times the radius of façade props (balconies, shutters, awnings, laundry, AC units). 1 / .5 / .4.
+- `peopleLod`: times the distances at which people drop to a lighter body and, farther out, a third, lightest one. 1 / .5 / .4.
+- `buildingLod`: times the distance up to which buildings are drawn with their full shape; beyond it, and beyond 1500 m x this at full, they are the plain far boxes. 1 / .5 / .35. Landmarks swap to their far twins .75 sooner when it is below 1.
+- Light details (`'laptop'`, `'phone'`) use `_s` / `_xs` texture variants and the split data below.
 - `city.detail` is the current setting.
+
+### First load
+
+`'laptop'` and `'phone'` load a smaller set first and stream the rest after the first picture: `layers_core.json` (water, parks, main streets) plus the `lay_<i>_<j>.json` squares of the minor streets, sides and walks, fetched by distance from the camera (`layers_idx.json` lists them); `buildings_d.json` (the same buildings, ring points as steps); `trees_c.json` first and `trees_gf.json` after; `_xs` textures; street names after the picture. `'full'` still reads the original `layers.json`, `buildings.json` and `trees.json`. `node tools/split-data.mjs OUTDIR` writes the split files from the originals, and `test/split.mjs` checks they hold exactly the same data. About 4.7 MB reach the first picture on both; the rest of the gap to 3 MB is the Tahrir, harbour, Nile and street files, which patch every building and are not split yet.
 
 ## Solids
 

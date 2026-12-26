@@ -1,4 +1,4 @@
-import {rg,ri} from './lod.js';
+import {rg,ri,DEV} from './lod.js';
 import {keepAlpha} from './post.js';
 import {crash} from './solid.js';
 import {deal,may,spotDim,initVehicles} from './vehicles.js';
@@ -257,7 +257,7 @@ const update=(dt,F,walking,cam,pl=null)=>{me=pl;const x=F.x,y=-F.z;dt=Math.min(d
  // 1: a fresh view may be filled anywhere. 2: fast flight or the crowd slider, filled with a soft fade
  const free=first||cut?1:jump>90*dt||boost>0?2:0;
  if(first||Math.hypot(x-cF.x,y-cF.y)>20||Math.abs(cF.r/R0-1)>.06){cF={x,y,r:R0};candP=weigh(nearEdges(x,y,R0,okP),e=>e.c===0?1.2:e.c===1?1.5:1);candV=weigh(nearEdges(x,y,RV,okV),e=>e.c===1?.5:1.5)}
- const dr=(walking?(ri(phone,95,150)):(ri(phone,130,210)));if(Math.hypot(x-dF.x,y-dF.y)>dr*.2||pend&&w.built()!==pbt&&performance.now()-pat>350)detail(x,y,dr);w.U.uDet.value.set(x,-y,dr*.78);if(park.fade)park.fade=[x,-y,dr*.78];
+ const dr=(walking?(ri(phone,95,150)):(ri(phone,130,210)))*DEV.pr;if(Math.hypot(x-dF.x,y-dF.y)>dr*.2||pend&&w.built()!==pbt&&performance.now()-pat>350)detail(x,y,dr);w.U.uDet.value.set(x,-y,dr*.78);if(park.fade)park.fade=[x,-y,dr*.78];
  const nP=Math.round(NP*share*light),nV=Math.round(NV*share*light),far=people.far||1e9,farV=carM.far||1e9;
  H1.clear();H2.clear();for(let i=0;i<NP;i++)if(P[i].e>=0)add(H1,P[i].px,P[i].py,2,P[i]);for(let i=0;i<NV;i++)if(K[i].e>=0)add(H2,K[i].px,K[i].py,6,K[i]);for(const p of parked)add(H2,p.px,p.py,6,p);for(const h of folk.hosts)add(H1,h.px,h.py,2,h);
  const off=(i,o)=>{o.e=-1;o.f=0;hide(people,i);hide(pBlob,i)},offV=(i,o)=>{o.e=-1;o.f=0;o.out=0;o.st=0;hide(carM,i);hide(vBlob,i)};
@@ -347,4 +347,4 @@ const react=(x,y,r,kind='horn')=>{const people=folk.react(x,y,r,kind);let cars=0
 // who and what is around a point: people, moving cars, parked cars (z south here again)
 const car=(o,parked)=>({x:o.px,y:o.pz,z:-o.py,heading:o.a,speed:o.v||0,length:(o.hl||2.2)*2,width:(o.hw||.88)*2,parked});
 const around=(x,y,r)=>{const cars=[];for(let i=0;i<NV;i++){const o=K[i];if(o.e>=0&&o.f>.05&&Math.hypot(o.px-x,o.py-y)<=r)cars.push(car(o,false))}for(const p of parked)if(Math.hypot(p.px-x,p.py-y)<=r)cars.push(car(p,true));return{people:folk.around(x,y,r),cars}};
-return w.life={around,keepClear,react,addPerson:o=>folk.addPerson(o),clut,real,solidAt,get vehicles(){return vehicles},near:(x,y,r)=>nearEdges(x,y,r,()=>true),shiny:shinyM,addGiza,camels,update,show,nearestStreet,deck,petCat,crowd:v=>{share=v;boost=1.5},lighten(){light=Math.max(.4,light*.7);dF={x:1e9,y:1e9}},refreshDetail(){dF={x:1e9,y:1e9}},cats,P,K,folk,redo(){first=true;for(const o of[...P,...K])o.e=-1;for(const c of[...cats,...camels])c.x=1e6},dbg:{E,inCar,unseen,ramp,get R0(){return R0},get RV(){return RV},get RC(){return RC},get parked(){return parked},get posts(){return posts},w,okV,laneAt,flow,parks,side,project,nearEdges,near,roomAt,hitsWall,redetail(){const n=dF;dF={x:1e9,y:1e9};detail(n.x,n.y,150)}}}}
+return w.life={around,keepClear,react,addPerson:o=>folk.addPerson(o),clut,real,solidAt,get vehicles(){return vehicles},near:(x,y,r)=>nearEdges(x,y,r,()=>true),shiny:shinyM,addGiza,camels,update,show,nearestStreet,deck,petCat,crowd:v=>{share=v;boost=1.5},lighten(){light=Math.max(.4,light*.7);dF={x:1e9,y:1e9}},refreshDetail(){dF={x:1e9,y:1e9}},cats,P,K,folk,redo(){first=true;for(const o of[...P,...K])o.e=-1;for(const c of[...cats,...camels])c.x=1e6},dbg:{props:{balI,balC,cor,hood,flap,stub,lau,brd,acm,roofD,awn},E,inCar,unseen,ramp,get R0(){return R0},get RV(){return RV},get RC(){return RC},get parked(){return parked},get posts(){return posts},w,okV,laneAt,flow,parks,side,project,nearEdges,near,roomAt,hitsWall,redetail(){const n=dF;dF={x:1e9,y:1e9};detail(n.x,n.y,150)}}}}

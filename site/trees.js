@@ -139,7 +139,8 @@ const take=(k,arr)=>{const d=DATA[k],n=d.n,P=un(d.p,Int32Array),Q=un(d.q,Uint8Ar
  for(let i=0;i<n;i++){o.x[i]=P[i*2]/10;o.y[i]=P[i*2+1]/10;o.h[i]=Q[i*5]/10;o.w[i]=Q[i*5+1]/20;o.sp[i]=Q[i*5+2];o.sd[i]=Q[i*5+3]/256;o.fl[i]=Q[i*5+4];arr.push(P[i*2],P[i*2+1],Q[i*5]);rad.push(o.sp[i]===99?.75:TR[o.sp[i]]*o.h[i])}
  arr.r=rad;o.low=un(d.l,Int32Array);return o};
 const TR=[.036,.058,.044,.075,.115,.045,.046,.032,.045,.026,.033,.028,.065,.026,.022,.05,.016,.036];
-export async function prepTrees({get,L}){DATA=await get('trees.json');MAP=L;const k=DATA.sink||[];SINK=new Map;for(let i=0;i<k.length;i+=3)SINK.set(k[i]+','+k[i+1],k[i+2]/100);sets.push(take('c',L.trees0[0]));return DATA}
+export async function prepTrees({get,L,part}){DATA=part?await get('trees_c.json').catch(()=>null):null;if(!DATA)DATA=await get('trees.json');else{// the other two sets are for the far parts: they come after the first picture, and whoever plants them waits for them
+ let go;const hold=new Promise(r=>{go=r});DATA.pending=hold;DATA.load=()=>DATA.loading||(DATA.loading=get('trees_gf.json').then(d=>{DATA.g=d.g;DATA.f=d.f;DATA.pending=null;go()}))}MAP=L;const k=DATA.sink||[];SINK=new Map;for(let i=0;i<k.length;i+=3)SINK.set(k[i]+','+k[i+1],k[i+2]/100);sets.push(take('c',L.trees0[0]));return DATA}
 const LEAF_FB=(far)=>`vec4 lf=texture2D(uLeaf,vT);float wd=step(.5,vK.x);{float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFr,vec2(.06711056,.00583715))));if(j<vFd.x||j>=vFd.y)discard;${far?'':'if(wd<.5&&j>=smoothstep(.5,2.2,length(vViewPosition)))discard;'}}
 if(wd<.5){vec2 sz=vec2(textureSize(uLeaf,0)),dx=dFdx(vT)*sz,dy=dFdy(vT)*sz;float mp=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));if(lf.a*(1.+min(mp,5.)*${far?'.10':'.24'})<.42)discard;}
 vec3 lc=lf.rgb*vK.y;float lm=dot(lc,vec3(.3,.6,.1)),s1=fract(vK.z*7.31),s2=fract(vK.z*13.7);
