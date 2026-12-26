@@ -207,7 +207,7 @@ const gez=initGezira({...world,get},life);onF.push(gez.update);
 world.lights.add((x,z,R,emit)=>{for(const e of world.stores.emitters)if(e.kind==='koshk'||e.kind==='cart'||e.kind==='landmark')emit([e.x,-e.y,e.z,e.kind==='landmark'?11:7,e.r*e.s*2.2,e.g*e.s*2.2,e.b*e.s*2.2,0,0,1,0,Math.max(1.5,e.z-gy(e.x,e.y))]);
  for(const e of life.nile.lights)if(Math.abs(e.x-x)<R&&Math.abs(e.z-z)<R){const h=e.y-gy(e.x,-e.z),k=e.strength*(h>4?30:6);emit([e.x,e.z,e.y,h>4?14:8,e.color[0]*k,e.color[1]*k,e.color[2]*k,0,0,1,0,Math.max(1.4,h)])}});
 // ---- state
-let dirty=3,riding=false,flying=false,moto=null,bird=null,rider=null;const C=a=>new T.Color(a),mixc=(o,a,b,t)=>o.copy(C(a)).lerp(C(b),t),sunDir=new T.Vector3(.5,.7,.5);let shF=new T.Vector3(1e9,0,0),shR=0;
+let dirty=3,riding=false,flying=false,blurO=null,moto=null,bird=null,rider=null;const C=a=>new T.Color(a),mixc=(o,a,b,t)=>o.copy(C(a)).lerp(C(b),t),sunDir=new T.Vector3(.5,.7,.5);let shF=new T.Vector3(1e9,0,0),shR=0;
 let envAt=0,envT=null;const env=X.reflections(R,U),shiny=[];const reflect=()=>{envT=env(C(0xa08d70).multiplyScalar(.10+.80*Math.max(0,1-U.uNight.value)));S.environment=envT;S.environmentIntensity=.70+U.uNight.value*.25};
 // the sun rises and sets when it really does in Cairo today
 const sunT=(()=>{const d=new Date,p=prayerTimes(d.getFullYear(),d.getMonth()+1,d.getDate()),noon=p.dhuhr-1/60;return[2*noon-p.maghrib,p.maghrib]})();
@@ -234,7 +234,7 @@ let warm=null;
 let SP=null;
 // the work of one picture, then its drawing
 let drawn=false,live=false,t00=0,gapT=16,lastT=0,lastDt=.016;const lastP=new T.Vector3(1e9,0,0),lastQ=new T.Quaternion;
-const frame=(dt,focus,_cam,m={})=>{const t0=performance.now();t00=t0;gapT=lastT?t0-lastT:16;lastT=t0;lastDt=dt;riding=!!m.riding;flying=!!m.flying;moto=m.moto||null;bird=m.bird||null;rider=m.rider||null;F.copy(focus);
+const frame=(dt,focus,_cam,m={})=>{const t0=performance.now();t00=t0;gapT=lastT?t0-lastT:16;lastT=t0;lastDt=dt;riding=!!m.riding;flying=!!m.flying;blurO=typeof m.blur==="number"&&isFinite(m.blur)?Math.min(1,Math.max(0,m.blur)):null;moto=m.moto||null;bird=m.bird||null;rider=m.rider||null;F.copy(focus);
  if(!cam.position.equals(lastP)||!cam.quaternion.equals(lastQ)){lastP.copy(cam.position);lastQ.copy(cam.quaternion);dirty=3}
  if(warm&&warm.left)warm.tick();
  wear.tick(F);
@@ -243,7 +243,7 @@ const frame=(dt,focus,_cam,m={})=>{const t0=performance.now();t00=t0;gapT=lastT?
   const k=riding?1:clamp((cam.position.y-F.y)/500,0,1);const z=clamp((-8200-cam.position.x)/1500,0,1);const up=riding?0:Math.max(0,cam.position.y-500);S.fog.near=(riding?90:200+(phone?1500:2200)*k)+z*500+up*1.1;S.fog.far=(riding?2600:3000+(phone?4500:7500)*k)+z*(riding?2600:2200)+up*2.6;treeLod();shadow();sky.position.copy(cam.position);if(t0-envAt>400||!envAt){if(!envAt)reflect();envAt=t0||1}skyAt(F.x,F.z,riding?0:flying?Math.max(0,cam.position.y-F.y)*.55:cam.position.distanceTo(F)*.55);{let sh=0;if(riding&&U.uNight.value<.5){const p=cam.position,d=sunDir;for(let s=2;s<70&&!sh;s+=3){const x=p.x+d.x*s,z=p.z+d.z*s,b=inBuilding(x,-z);if(b>=0&&BL[b][0]/10+BASE[b]>p.y+d.y*s)sh=1}}const k=(riding?1.32+.62*sh:1.34)+U.uNight.value*.35;expo+=(k-expo)*Math.min(1,dt*1.6);R.toneMappingExposure=expo}if(live&&dyn&&!phone&&(riding||cam.position.y-F.y<130)&&++shF2%3===0)R.shadowMap.needsUpdate=true;U.uFr.value=(U.uFr.value+5.588238)%1000;if(dirty>0)settle=14;if(warm)warm.tick()}
  return drawn};
 // draws the picture through the post chain (or straight, when the chain is off)
-const render=()=>{R.info.reset();shNow.calls=shNow.triangles=0;SP.begin();if(post)post.render(lastDt,{view:SP.view,riding,ex:expo,dist:riding?5:flying?Math.max(5,cam.position.y-F.y):cam.position.distanceTo(F),blur:riding?.62:flying?.5:.32,air:riding?.00009:.00004,eye:cam.position.y});else{SP.view();R.render(S,cam)}SP.done();camStat.calls=R.info.render.calls-shNow.calls;camStat.triangles=R.info.render.triangles-shNow.triangles;if(dirty>0)dirty--;else if(settle>0)settle--;
+const render=()=>{R.info.reset();shNow.calls=shNow.triangles=0;SP.begin();if(post)post.render(lastDt,{view:SP.view,riding,ex:expo,dist:riding?5:flying?Math.max(5,cam.position.y-F.y):cam.position.distanceTo(F),blur:blurO??(riding?.62:flying?.5:.32),air:riding?.00009:.00004,eye:cam.position.y});else{SP.view();R.render(S,cam)}SP.done();camStat.calls=R.info.render.calls-shNow.calls;camStat.triangles=R.info.render.triangles-shNow.triangles;if(dirty>0)dirty--;else if(settle>0)settle--;
  SP.end();if(live&&!document.hidden&&qual==='auto')SP.judge(gapT,performance.now()-t00,LV)};
 shiny.push(...tq.mats,bmat,fmat,FL.nile.mat,FL.pond.mat,...life.shiny);FL.nile.mat.envMapIntensity=1.;FL.pond.mat.envMapIntensity=1.;bmat.envMapIntensity=fmat.envMapIntensity=.9;post=initPost(R,S,cam,U,{phone,sunDir});if(post){pr=Math.min(devicePixelRatio,touch?1.7:weak?1.25:1.75);R.setPixelRatio(pr);autoQ()}if(o.quality!==undefined&&o.quality!=='auto')setQ(+o.quality);await breath();size();await breath();setTime(o.hour??16.25);await breath();
 X.loadSurfaces(U,R,phone).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e));Promise.all([X.loadWalkers(phone),X.loadCars(phone)]).then(([w,c])=>{life.real(w,c,X.Swarm);shiny.push(...life.shiny);envAt=0;dirty=3}).catch(e=>console.error(e));

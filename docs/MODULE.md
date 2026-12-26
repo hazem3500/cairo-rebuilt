@@ -85,7 +85,7 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 
 ## Every frame
 
-- `city.frame(dt, focus, camera, mode?)` streams around `focus`, and runs life, traffic and light. It returns `true` when the picture needs drawing. It never moves an object you added. `mode` is for games: `{riding, flying, rider, moto, bird}`.
+- `city.frame(dt, focus, camera, mode?)` streams around `focus`, and runs life, traffic and light. It returns `true` when the picture needs drawing. It never moves an object you added. `mode` is for games: `{riding, flying, rider, moto, bird, blur}`. `blur` (0 to 1) overrides the motion-blur strength, which is otherwise .62 riding, .5 flying and .32 otherwise; a camera that turns fast (a swing) looks sharper around .2.
 - `city.render()` draws through the post chain. `city.addToPost(object3d)` adds your object to the city's scene so it is drawn in that chain.
 - `city.resize(w?, h?)` after the canvas changes size.
 - `city.beat(now)` holds an even beat on screens with a high refresh rate. Optional.
