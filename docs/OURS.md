@@ -60,6 +60,6 @@ the ground is Copernicus data under its own terms: see the `LICENSE.md` beside t
 
 Applied in `swap` (`site/data/ours/ours.js`) when our buildings come in, before anything is drawn:
 
-- **Our guesses (`e`).** If one of their buildings matches (centre within 6 m and footprint ratio 0.6 to 1.6, or more than half of ours overlapped), take its height. Otherwise cap ours at the median of our measured neighbours (`m`, `f`, `g`, `t`) within 60 m.
+- **Our guesses (`e`).** If one of their buildings matches (centre within 6 m and footprint ratio 0.6 to 1.6, or more than half of ours overlapped), take its height. Otherwise cap ours at the median of our measured neighbours (`m`, `f`, `g`, `t`) within 60 m; with none that close, widen to 120 m, then 250 m.
 - **Raster spikes (`g`, `t`).** On a footprint under 120 m² and taller than twice the median of measured neighbours within 40 m, take the matching building of theirs, else that median.
 - Mapped heights (`m`, `f`) are never changed.

@@ -63,7 +63,7 @@ export async function loadOurs(get){
   const info=B.map(b=>{const r=b[4][0];return{m:mid(r),a:ar(r),bb:bx(r),h:b[0],s:b[1]}});
   const meas=info.filter(o=>'mfgt'.includes(o.s)),near=(o,d,only)=>meas.filter(n=>n!==o&&Math.hypot(n.m[0]-o.m[0],n.m[1]-o.m[1])<d&&(!only||only.includes(n.s))).map(n=>n.h);
   const fix=B.map((b,k)=>{const o=info[k];
-   if(b[1]==='e'){const t=match(b[4][0],o.m,o.a,o.bb);if(t){fromTheirs++;return t.h}const l=near(o,600);if(l.length){const m=med(l);if(b[0]>m){capE++;return m}}return b[0]}
+   if(b[1]==='e'){const t=match(b[4][0],o.m,o.a,o.bb);if(t){fromTheirs++;return t.h}let l=near(o,600);if(!l.length)l=near(o,1200);if(!l.length)l=near(o,2500);if(l.length){const m=med(l);if(b[0]>m){capE++;return m}}return b[0]}
    if((b[1]==='g'||b[1]==='t')&&o.a<12000){const l=near(o,400);if(l.length){const m=med(l);if(b[0]>2*m){const t=match(b[4][0],o.m,o.a,o.bb);if(t){spikeTheirs++;return t.h}spikeCap++;return m}}}
    return b[0]});
   for(let k=0;k<B.length;k++){const b=B[k],r=b[4][0],[cx,cy]=mid(r);if(fix[k]!==b[0])B[k]=[fix[k],...b.slice(1)];
