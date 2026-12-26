@@ -8,7 +8,11 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "pack": "node tools/pack.mjs",
-    "test": "node test/fly.mjs"
+    "test": "node test/fly.mjs && node --test builder/test/*.test.js",
+    "data:fetch": "npm --prefix builder run fetch",
+    "data:build": "npm --prefix builder run build",
+    "data:map": "npm --prefix builder run map",
+    "data:test": "node --test builder/test/*.test.js"
   },
   "devDependencies": { "three": "0.170.0" }
 }
