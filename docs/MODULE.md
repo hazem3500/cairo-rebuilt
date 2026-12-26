@@ -50,7 +50,7 @@ The city's files import `three` by its bare name, so a page with one import map 
 
 ## Drawing order
 
-The street layers and the facade group (render orders 5 to 26, up to 59 while the speed controller is on) draw without depth tests, in that order, so anything of yours at the default render order is drawn first and painted over. Set `object.renderOrder = city.hostRenderOrder` (100) on your opaque objects: they draw after the whole city, still depth-tested against buildings and bridges. Transparent objects always draw after opaque ones, so they only need the same number to sort among themselves. `site/module-demo.html?compare` adds a second cube at the default order next to the first.
+The street layers and the facade group (render orders 5 to 26, up to 59 while the speed controller is on) draw in that order, and the street layers sit behind walls and roofs but are not tested against your objects when the speed controller is off, so anything of yours at the default render order is drawn first and can be painted over. Set `object.renderOrder = city.hostRenderOrder` (100) on your opaque objects: they draw after the whole city, still depth-tested against buildings and bridges. Transparent objects always draw after opaque ones, so they only need the same number to sort among themselves. `site/module-demo.html?compare` adds a second cube at the default order next to the first.
 
 ## Streaming
 
