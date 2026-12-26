@@ -49,9 +49,21 @@ It is plain JavaScript with [three.js](https://threejs.org), with no bundler. Un
 Some files end in `.json` but hold other data, such as sound or packed 3D models. That is on purpose: a few hosts only serve common file types.
 
 - `npm run pack` rebuilds the list of files used for offline play. Run it after any change in `site/`.
-- `npm install && npm test` flies the bird without graphics and prints its glide, turn, dive and landing figures.
+- `npm install && npm test` flies the bird without graphics and prints its glide, turn, dive and landing figures, then runs the data builder's tests.
 
 `tools/` also holds the Python scripts that made the data and models. They are kept as a record. They expect downloaded map data and local folders that are not included here, so they will not run as they are.
+
+## Rebuild the map data
+
+[`builder/`](builder/README.md) remakes the map from public downloads (OpenStreetMap at a pinned date, Google's Open Buildings footprints and heights, the Copernicus ground) with checksums, so anyone can check the data and improve it. It needs only Node.js 20 or newer.
+
+```
+npm run data:map       # fetch the pinned downloads, then build into builder/out/data
+npm run data:verify    # the result matches the checksums in builder/data.sha256
+npm run data:export    # one district (Downtown) in the shapes the game's own files have
+```
+
+The game still plays from the files in `site/`; the export is there so it can be pointed at either ([how](builder/docs/GAME-EXPORT.md)).
 
 ## How accurate is it?
 
