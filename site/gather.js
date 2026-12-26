@@ -1,3 +1,4 @@
+import {clock} from './clock.js';
 import {rg,ri} from './lod.js';
 // People who spend time in the open places: families on a mat, rings of friends, a tea stand with its customers, men on plastic
 // chairs, children at a ball, couples strolling, photographs, tour groups with a guide, sweepers. A square is laid out once from
@@ -77,7 +78,7 @@ export function initGather(c){const {P,NP,C,G,B,CY,part,mergeGeometries,still,bl
  const tiles=(X,Y,R,fr)=>{T0=[];let miss=0;const c=[];for(let i=Math.floor((X-R)/TS);i<=Math.floor((X+R)/TS);i++)for(let j=Math.floor((Y-R)/TS);j<=Math.floor((Y+R)/TS);j++){const d=Math.hypot((i+.5)*TS-X,(j+.5)*TS-Y);if(d<R+18)c.push([d,i,j])}c.sort((a,b)=>a[0]-b[0]);const t0=performance.now();
   for(const [,i,j] of c){const k=key(i,j);let t=scenes.get(k);const g=G.peek((i+.5)*TS,(j+.5)*TS);if(!g){if(!t){miss=1;continue}}else if(t&&t.g!==g&&!t.l.some(s=>s.on)){scenes.delete(k);t=null}if(!t){if(!fr&&performance.now()-t0>1.0){miss=1;continue}t=lay(i,j);for(const s of t.l)s.tk=k}T0.push(t)}
   if(scenes.size>900)for(const [k,t] of scenes){if(!T0.includes(t)&&!t.l.some(s=>s.on))scenes.delete(k);if(scenes.size<600)break}return miss};
- const hr=document.getElementById('time');let cs=0,ci=0,more=0,born=0;
+ const hr=document.getElementById('time')||{get value(){return clock.hour}};let cs=0,ci=0,more=0,born=0;
  // step out of the way of the motorcycle, and back again when it has passed
  const dodge=(o,dt,me)=>{let mv=0;const hx=Math.sin(me.a),hy=-Math.cos(me.a),rx=o.px-me.x,ry=o.py-me.y,s=Math.max(-1.1,Math.min(1.1+Math.abs(me.v)*2.3,rx*hx+ry*hy)),qx=rx-hx*s,qy=ry-hy*s,q=Math.hypot(qx,qy);
   if(q<1.2&&!o.m.low&&o.m.h===undefined&&Math.abs(o.z-me.z)<2.5){const T=(rx*hx+ry*hy)/Math.max(2,Math.abs(me.v)),need=(1.22-q)/Math.max(.25,T-.25),top=T>.55?1.45:3.1,wantV=Math.max(.7,Math.min(top,need));o.dv=(o.dv||0)+Math.max(-7*dt,Math.min(5*dt,wantV-(o.dv||0)));const g=qx*hy-qy*hx>0?1:-1,k=Math.min(1.22-q,o.dv*dt);for(const [u,v] of[q>.05?[qx/q,qy/q]:[hy*g,-hx*g],[hy*g,-hx*g],[-hy*g,hx*g]]){const x=o.px+u*k,y=o.py+v*k;if(shut(x,y,.26)||near(H1,x,y,2,p=>p!==o&&Math.hypot(p.px-x,p.py-y)<.42&&Math.hypot(p.px-o.px,p.py-o.py)>Math.hypot(p.px-x,p.py-y)))continue;o.ox+=u*k;o.oy+=v*k;o.mt=1.6;o.da=Math.atan2(u,-v);mv=k;break}}else o.dv=0;return mv};

@@ -35,10 +35,26 @@ A page needs an import map for `three` and `three/addons/utils/BufferGeometryUti
 | `hour` | Starting time of day in hours (default 16.25). |
 | `focus` | A `Vector3` to stream around for the first picture. Default: the ground under the camera. |
 | `size` | `[width, height]` in CSS pixels. Default: the canvas size. |
+| `streaming` | How fast tiles are built while you move: `'low'`, or `{radius, ms, perFrame}` (see "Streaming"). Default: as the game does it. |
+| `THREE` | Optional. Your `three` namespace. It must be the same copy the city's files import (see "One copy of three.js"); otherwise `loadCity` throws. |
 | `onProgress(label, 0..1)` | Loading text. |
 | `on` | `{giza, more, done, gizaFailed}`: callbacks for the far parts arriving. Also `city.on(name, fn)`. |
 
 It resolves to `city`. `city.dispose()` removes everything the city added to the scene, frees it, undoes the patches to three.js that the speed controller made, and closes the audio context.
+
+## One copy of three.js
+
+The city's files import `three` by its bare name, so a page with one import map entry (or a bundler) gives the city and the page the same copy: map `three` and `three/addons/utils/BufferGeometryUtils.js` to your own. Pass the namespace as `THREE` and `loadCity` checks it is that copy and fails with a clear message if it is not (two copies make `instanceof` fail in ways that are hard to trace). The city's reflections use only public three.js calls, but it patches three's shader chunks (`ShaderChunk`) for shadows and night light, which touches every lit material on the page, yours too.
+
+**Release.** The city is made for three.js r170, the version in `package.json`. On r187 it starts and the shaders compile, but lit surfaces come out black, even with shadows off: `light.js` rewrites chunks (`lights_fragment_begin`, `shadowmap_*`, `transmission_fragment`) and hooks the shadow map's private parts (`_viewports`, `map`, `updateMatrices`), and r187 reworked both. Porting that is a piece of work of its own. `site/module-demo.html?three=./some/three.module.js` loads another release in the demo, to try it.
+
+## Drawing order
+
+The street layers and the facade group (render orders 5 to 26, up to 59 while the speed controller is on) draw without depth tests, in that order, so anything of yours at the default render order is drawn first and painted over. Set `object.renderOrder = city.hostRenderOrder` (100) on your opaque objects: they draw after the whole city, still depth-tested against buildings and bridges. Transparent objects always draw after opaque ones, so they only need the same number to sort among themselves. `site/module-demo.html?compare` adds a second cube at the default order next to the first.
+
+## Streaming
+
+Tiles are built on the main thread in slices, which is where long frames come from while moving fast. `streaming` sets the slice: `ms` (time per frame, default 4), `perFrame` (most tiles built per frame, default no limit) and `radius` (metres around the camera that get detailed tiles, default 3000, 1300 on a phone). `'low'` is `{radius: 1300, ms: 2, perFrame: 1}`. `city.streaming({...})` changes it later and returns the current values; `?streaming=low` does it on the demo page. Lower values mean fewer long frames and more pop-in when you fly fast.
 
 ## Solids
 
@@ -113,6 +129,9 @@ The fork's own game uses it.
 
 ## Not provided yet
 
+- three.js r187 (lit surfaces draw black; see "One copy of three.js").
+- The dark blurred bars in a grid along streets at roof level, and shadows on walls far from their casters, reported on an Apple M1 laptop: not reproduced in the module demo on r170 at roof level, so the cause is not found. The shadow code fits four nested maps (`light.js`); a host that sees it can send the three.js release and a screenshot.
+- A page without the game's controls needs no time slider any more (the crowd reads `city.setTime`'s last value), but `sound: true` still does (see below).
 - `sound: true` (the ambient city and the call to prayer). That code still reads the game's page controls (the time slider, the crowd slider, the sound button). It needs a small split before a module page can switch it on. `city.audio` is there for your own sounds meanwhile.
 - `onSolidsRemoved` never fires (nothing unloads yet).
 - `surfaceAt` cannot name grass, and `streetAt`'s districts are a short list.

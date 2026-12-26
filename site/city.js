@@ -27,6 +27,7 @@ import {initGem} from './gem.js';
 import {loadHarb} from './harb.js';
 import {initAds} from './ads.js';
 import {fetch,setBase} from './base.js';
+import {clock} from './clock.js';
 import * as device from './device.js';
 import {PL,G,AR} from './places.js';
 import {createApi} from './city-api.js';
@@ -36,6 +37,8 @@ const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,rest=()=>new Promise
 // a pause long enough for the page to redraw, so a phone can be turned while the city is being built
 breath=()=>new Promise(r=>{let n=0;const f=()=>{if(!n++)setTimeout(r)};requestAnimationFrame(f);setTimeout(f,60)});
 export async function loadCity(o={}){
+if(o.THREE&&o.THREE!==T)throw Error('loadCity: the three.js you passed is not the copy the city\'s files import. Map "three" to your copy in an import map (or let your bundler do it) so there is one.');
+if(+T.REVISION!==170)console.warn('Cairo: made for three.js r170; r'+T.REVISION+' draws black surfaces (see docs/MODULE.md)');
 const {touch,weak,calm}=device,phone=o.phone??device.phone,say=(m,p)=>o.onProgress&&o.onProgress(m,p),want0=o.districts;
 setBase(o.base);
 const ev=new Map(),emit=n=>{for(const f of ev.get(n)||[])try{f()}catch(e){console.error(e)}},on=(n,f)=>{let a=ev.get(n);if(!a)ev.set(n,a=[]);a.push(f);return()=>{const i=a.indexOf(f);if(i>=0)a.splice(i,1)}},subs=[],gone=[],theirs=new Set(),camStat={calls:0,triangles:0},shStat={calls:0,triangles:0},shNow={calls:0,triangles:0};
@@ -157,14 +160,14 @@ const buildTile=t=>{const list=t.list;let nv=0,ni=0;const tris=new Map();
   const [tr,pts]=tris.get(b),k=v;for(const p of pts)V(p.x,H,-p.y,0,127,0,g?255:128,s,rn,st,0);for(const f of tr){idx[ii++]=k+f[0];idx[ii++]=k+f[1];idx[ii++]=k+f[2]}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,4,true));g.setAttribute('aC',new T.BufferAttribute(att,4,true));g.setAttribute('aD',new T.BufferAttribute(adt,4,true));g.setAttribute('aU',new T.BufferAttribute(uu,1));g.setAttribute('aB',new T.BufferAttribute(bb,1));g.setAttribute('aH',new T.BufferAttribute(hh,1));g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,ii);
  const m=new T.Mesh(g,bmat);m.castShadow=m.receiveShadow=true;m.renderOrder=21;m.userData={start,ids};S.add(m);meshes.push(m);t.m=m;nBuilt++};
-const RN=phone?1300:3000;let queue=[],tick=0;const td=t=>Math.hypot(t.x-cam.position.x,t.z-cam.position.z,cam.position.y*.8);
+let RN=phone?1300:3000,SB=4,SN=99;const streaming=q=>{if(q==='low')q={radius:Math.min(RN,1300),ms:2,perFrame:1};if(q){if(q.radius>0)RN=q.radius;if(q.ms>0)SB=q.ms;if(q.perFrame>0)SN=q.perFrame;tick=0}return{radius:RN,ms:SB,perFrame:SN}};let queue=[],tick=0;streaming(o.streaming);const td=t=>Math.hypot(t.x-cam.position.x,t.z-cam.position.z,cam.position.y*.8);
 // too slow: first fewer pixels, then simpler effects, then a lighter street
 // one mistake in one picture must never stop the game: it is written down and the next picture comes
 let oopsN=0;const oops=e=>{if(oopsN++<5)console.error(e)};
 let lite=0;const LV={cpu(){if(lite>=3)return false;lite++;if(lite===2)dyn=false;life.lighten();return'crowd'},gpu(){if(!post)return false;if(scl*pr>(phone?.95:1.0)){scl*=.86;size();return'size'}if(post.q>1){post.q--;scl=Math.min(1,scl*1.06);size();return'effects'}if(scl*pr>.86){scl*=.9;size();return'size'}if(post.q>0){post.q--;return'effects'}if(scl*pr>.62){scl*=.9;size();return'size'}return false},
  more(){if(!post)return false;const m=Math.min(1,(phone?1.25:1.6)/pr);if(scl<m*.97){scl=Math.min(m,scl*1.14);size();return true}if(post.q<(weak?Math.max(1,post.max-1):post.max)){post.q++;size();return true}return false},keep:()=>[scl,post?post.q:0],put(k){if(post){[scl,post.q]=k;size()}}};
 const sP=new T.Vector3(1e9,0,0);let sF=0;const stream=(ms)=>{if(tick++%20===0||sP.distanceToSquared(cam.position)>2e4||Math.abs(S.fog.far-sF)>300){sP.copy(cam.position);sF=S.fog.far;queue=[];const far=S.fog.far+420;for(const t of tiles.values()){const d=td(t);if(t.m&&d>RN+700)drop(t);if(t.m)t.m.visible=d<far;else if(d<RN)queue.push(t);if(t.fn!==t.list.length)queue.push(t);if(t.f)t.f.visible=(!t.m||!bmat.visible)&&d<far}queue.sort((a,b)=>td(b)-td(a))}
- const s=performance.now();while(queue.length&&performance.now()-s<ms){const t=queue.pop();if(t.fn!==t.list.length)buildFar(t);else if(!t.m)buildTile(t);if(t.f)t.f.visible=!t.m||!bmat.visible;dirty=Math.max(dirty,2);shR=0}};
+ const s=performance.now();let nb=0;while(queue.length&&performance.now()-s<ms&&nb<SN){nb++;const t=queue.pop();if(t.fn!==t.list.length)buildFar(t);else if(!t.m)buildTile(t);if(t.f)t.f.visible=!t.m||!bmat.visible;dirty=Math.max(dirty,2);shR=0}};
 {let d=0;for(const t of tiles.values()){buildFar(t);if(++d%12===0){say('Building the city',d/tiles.size*.55);await rest()}}}
 // ---- domes and minarets
 await breath();const culls=[],spires=[];const domes=(D,N)=>{for(let i=0;i<D.length;i+=4){const g=gy(D[i]/10,D[i+1]/10),q=D[i+2]/10;spires.push([D[i]/10,D[i+1]/10,q,g+D[i+3]/10+q*.3,q*1.1])}for(let i=0;i<N.length;i+=4){const g=gy(N[i]/10,N[i+1]/10),q=N[i+3]/10,h=N[i+2]/10;spires.push([N[i]/10,N[i+1]/10,q*1.7,g+h*.36,0],[N[i]/10,N[i+1]/10,q*.95,g+h*.83,0],[N[i]/10,N[i+1]/10,.6,g+h*.98,0])}const st=shade(new T.MeshStandardMaterial({color:0xa89474,roughness:.85}),'','vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;','','vec3 bn=abs(normalize(cross(dFdx(vP),dFdy(vP))));vec2 q=vec2(bn.x>bn.z?vP.z:vP.x,vP.y)/2.2;diffuseColor.rgb*=tx(q,3.)*(.75+.35*ns(vP.xz*.7+vP.y*.3));bmp(q,3.,.03);'),M=new T.Matrix4;
@@ -199,7 +202,7 @@ let dirty=3,riding=false,flying=false,moto=null,bird=null,rider=null;const C=a=>
 let envAt=0,envT=null;const env=X.reflections(R,U),shiny=[];const reflect=()=>{envT=env(C(0xa08d70).multiplyScalar(.10+.80*Math.max(0,1-U.uNight.value)));S.environment=envT;S.environmentIntensity=.70+U.uNight.value*.25};
 // the sun rises and sets when it really does in Cairo today
 const sunT=(()=>{const d=new Date,p=prayerTimes(d.getFullYear(),d.getMonth()+1,d.getDate()),noon=p.dhuhr-1/60;return[2*noon-p.maghrib,p.maghrib]})();
-const setTime=h=>{const a=Math.PI*(h-sunT[0])/(sunT[1]-sunT[0]),e=Math.sin(a),day=smooth(e,-.05,.35),nt=1-smooth(e,-.12,.12);
+const setTime=h=>{clock.hour=h;const a=Math.PI*(h-sunT[0])/(sunT[1]-sunT[0]),e=Math.sin(a),day=smooth(e,-.05,.35),nt=1-smooth(e,-.12,.12);
  sunDir.copy(e>0?new T.Vector3(Math.cos(a),e*.9+.04,.55):new T.Vector3(.5,.7,.5)).normalize();U.uSun.value.copy(e>-.1?new T.Vector3(Math.cos(a),e*.9,.55):new T.Vector3(0,-1,0));
  mixc(sun.color,0xff8a3c,0xffeed8,Math.pow(day,.7));if(e<=0)sun.color.set(0xa9b8e0);sun.intensity=e>0?.7+day*3.5:.28;
  mixc(hemi.color,0x9a93b4,0xc2d3ea,day);hemi.groundColor.set(0xb8996c);hemi.intensity=.5+day*.72;if(nt>.5){hemi.color.set(0x7d86a6);hemi.groundColor.set(0x978263);hemi.intensity=1.}hemi.intensity*=.16+nt*.5;sun.intensity*=1.12;
@@ -224,7 +227,7 @@ const frame=(dt,focus,_cam,m={})=>{const t0=performance.now();t00=t0;gapT=lastT?
  if(warm&&warm.left)warm.tick();
  wear.tick(F);
 
- stream(4);if(nearSet.length&&(nearN!==nearSet.length||nearP.distanceToSquared(cam.position)>4e4||Math.abs(nearF-S.fog.far)>250)){nearN=nearSet.length;nearF=S.fog.far;nearP.copy(cam.position);for(const n of nearSet){const d=Math.hypot(n.x-cam.position.x,n.z-cam.position.z);n.m.visible=d<n.r&&d-n.s<nearF+350}}for(const q of culls)q(cam.position);for(const q of onF)q(cam);live=riding||flying||cam.position.y<1050;drawn=live||dirty>0||settle>0;if(drawn){U.uTime.value+=dt;if(live)try{life.update(dt,F,riding,cam,rider)}catch(e){oops(e)}life.show(live);
+ stream(SB);if(nearSet.length&&(nearN!==nearSet.length||nearP.distanceToSquared(cam.position)>4e4||Math.abs(nearF-S.fog.far)>250)){nearN=nearSet.length;nearF=S.fog.far;nearP.copy(cam.position);for(const n of nearSet){const d=Math.hypot(n.x-cam.position.x,n.z-cam.position.z);n.m.visible=d<n.r&&d-n.s<nearF+350}}for(const q of culls)q(cam.position);for(const q of onF)q(cam);live=riding||flying||cam.position.y<1050;drawn=live||dirty>0||settle>0;if(drawn){U.uTime.value+=dt;if(live)try{life.update(dt,F,riding,cam,rider)}catch(e){oops(e)}life.show(live);
   const k=riding?1:clamp((cam.position.y-F.y)/500,0,1);const z=clamp((-8200-cam.position.x)/1500,0,1);const up=riding?0:Math.max(0,cam.position.y-500);S.fog.near=(riding?90:200+(phone?1500:2200)*k)+z*500+up*1.1;S.fog.far=(riding?2600:3000+(phone?4500:7500)*k)+z*(riding?2600:2200)+up*2.6;treeLod();shadow();sky.position.copy(cam.position);if(t0-envAt>400||!envAt){if(!envAt)reflect();envAt=t0||1}skyAt(F.x,F.z,riding?0:flying?Math.max(0,cam.position.y-F.y)*.55:cam.position.distanceTo(F)*.55);{let sh=0;if(riding&&U.uNight.value<.5){const p=cam.position,d=sunDir;for(let s=2;s<70&&!sh;s+=3){const x=p.x+d.x*s,z=p.z+d.z*s,b=inBuilding(x,-z);if(b>=0&&BL[b][0]/10+BASE[b]>p.y+d.y*s)sh=1}}const k=(riding?1.32+.62*sh:1.34)+U.uNight.value*.35;expo+=(k-expo)*Math.min(1,dt*1.6);R.toneMappingExposure=expo}if(live&&dyn&&!phone&&(riding||cam.position.y-F.y<130)&&++shF2%3===0)R.shadowMap.needsUpdate=true;U.uFr.value=(U.uFr.value+5.588238)%1000;if(dirty>0)settle=14;if(warm)warm.tick()}
  return drawn};
 // draws the picture through the post chain (or straight, when the chain is off)
@@ -255,7 +258,7 @@ await api.load().catch(e=>console.error(e));
 frame(.016,F,cam);render();await breath();warm?.rest();SP.reset();
 let audio=null,disposed=false;
 const stats=()=>({camera:{...camStat},shadow:{...shStat}});
-const city={groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
+const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
  origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:CREDITS,
  onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved(f){gone.push(f);return()=>{const i=gone.indexOf(f);if(i>=0)gone.splice(i,1)}},
  setTime,shade:(m,x={})=>shade(m,'',x.instanced?'vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;':wp,'',''),
