@@ -268,7 +268,7 @@ frame(.016,F,cam);render();await breath();warm?.rest();SP.reset();
 let audio=null,hostCtx=null,hostOut=null,disposed=false;
 // the city's own sound (ambience, horns, the call to prayer): only when asked for, and it starts on the first gesture on the page
 const snd=o.sound?initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>null,riding:()=>false,hour:()=>clock.hour,share:()=>.7,host:true}):null;if(snd)onF.push(snd.frame);
-const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(()=>markers.tick(performance.now()/1e3));
+const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(c=>markers.tick(performance.now()/1e3,c));
 const stats=()=>({camera:{...camStat},shadow:{...shStat}});
 const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
  origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:CREDITS,

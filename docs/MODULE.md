@@ -125,7 +125,7 @@ const m = city.marker({x, z, y: 3, colour: 0x4ad2ff, size: 6});   // y: default 
 m.move(x2, z2);  m.move(x2, z2, y2);  m.colour('#ff8a3c');  m.remove();
 ```
 
-A soft glow that breathes. It is one sprite with a shared texture and additive blending: no lights, no shadows, no fog, so dozens are cheap on a phone. It is drawn at `city.hostRenderOrder` (after the whole city, still hidden behind buildings). `dispose()` removes the ones that are left.
+A soft glow that breathes. It is one flat square that turns to the camera, with a shared texture and additive blending: no lights, no shadows, no fog, so dozens are cheap on a phone. It is drawn at `city.hostRenderOrder` (after the whole city, still hidden behind buildings). `dispose()` removes the ones that are left.
 
 ## Events
 
