@@ -2,8 +2,9 @@
 // hand corrections on top.
 
 import { districtRoof } from "./districts.mjs"
+import { inForecourt } from "./forecourts.mjs"
 import { paintOf } from "./paint.mjs"
-import { area, centroid, clamp, hash, num, ringOf, simplifyRing } from "./geo.mjs"
+import { area, centroid, clamp, hash, inside, num, ringOf, simplifyRing } from "./geo.mjs"
 
 const ROOF = { flat: "flat", gabled: "gabled", hipped: "hipped", "half-hipped": "hipped", gambrel: "hipped", mansard: "hipped", pyramidal: "pyramidal", dome: "dome", onion: "onion", skillion: "skillion", round: "round" }
 const SKIP = new Set(["roof", "demolished", "construction", "ship", "tent", "ruins", "collapsed"])
@@ -113,6 +114,10 @@ export function buildBuildings(osm, ctx) {
         const a = Math.abs(area(ring))
         if (ring.length < 3 || a < 12) continue
         const [cx, cz] = centroid(ring)
+        if (inForecourt(ctx.forecourts ?? [], cx, cz)) {
+            ctx.gaps.forecourt.push({ osm: ref(e), id: ctx.forecourts.find(f => inside(f.ring, cx, cz))?.id })
+            continue
+        }
         const d = districtAt(cx, cz)
         const use = useOf(t)
         let [height, heightFrom] = taggedHeight(t)

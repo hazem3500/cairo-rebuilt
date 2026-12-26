@@ -102,12 +102,52 @@ const cols = Math.ceil((Math.max(...xs) / 10 + margin - x0) / CELL) + 1, nrows =
 const heights = []
 for (let j = 0; j < nrows; j++)
     for (let i = 0; i < cols; i++) heights.push(Math.max(0, Math.round((g.sample(...fromGame(x0 + i * CELL, y0 + j * CELL)) - g.waterLevel) * 10)))
+flattenDowntown(heights, cols, nrows, x0, y0)
+
+const llToGame = (lat, lon) => [(lon - GAME.lon) * MX, (lat - GAME.lat) * MY]
+const fcSpec = JSON.parse(fs.readFileSync(path.join(root, "corrections/forecourts.json"), "utf8"))
+const fcRings = fcSpec.areas.map(a => a.ring.flatMap(([lat, lon]) => {
+    const [gx, gy] = llToGame(lat, lon).map(v => Math.round(v * 10))
+    return [gx, gy]
+}))
 
 fs.mkdirSync(outDir, { recursive: true })
 const write = (f, v) => fs.writeFileSync(path.join(outDir, f), v)
+
+function flattenDowntown(heights, cols, rows, x0, y0) {
+    const orig = heights.slice()
+    let ti = 0, tj = 0, best = 1e18
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const d = (x0 + i * CELL - (-511)) ** 2 + (y0 + j * CELL - (-510)) ** 2
+        if (d < best) { best = d; ti = i; tj = j }
+    }
+    const tk = tj * cols + ti
+    for (let pass = 0; pass < 4; pass++) {
+        const n = heights.slice()
+        const anchor = heights[tk]
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+            const k = j * cols + i
+            if (k === tk || orig[k] < 12) { n[k] = heights[k]; continue }
+            let sum = 0, c = 0
+            for (const [di, dj] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const ii = i + di, jj = j + dj
+                if (ii < 0 || ii >= cols || jj < 0 || jj >= rows) continue
+                sum += heights[jj * cols + ii]; c++
+            }
+            let v = Math.round(orig[k] * 0.4 + (sum / c) * 0.6)
+            v = Math.min(anchor + 40, Math.max(anchor - 40, v))
+            n[k] = Math.max(0, v)
+        }
+        heights.splice(0, heights.length, ...n)
+    }
+    heights[tk] = orig[tk]
+    for (let k = 0; k < orig.length; k++) if (orig[k] < 12) heights[k] = orig[k]
+}
+
 const compact = list => "[\n" + list.map(r => JSON.stringify(r)).join(",\n") + "\n]\n"
 write("buildings.json", compact(rows))
 write("terrain.json", compact([[x0, y0, CELL, cols, nrows], heights]))
+write("forecourts.json", JSON.stringify({ rings: fcRings }, null, 2) + "\n")
 const count = f => rows.filter(f).length
 write("export.json", JSON.stringify({
     what: "One district of the built Cairo map in the shapes the game's own data files have",

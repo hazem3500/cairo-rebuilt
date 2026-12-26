@@ -26,6 +26,8 @@ import { checkHeights, writeHeightCheck } from "./height-check.mjs"
 import { buildGround, readDsm, CELL } from "./ground.mjs"
 import { buildEntrances, buildLamps, buildMarks, buildPois, buildTrees } from "./street.mjs"
 import { buildFar, buildModels, clearRing } from "./models.mjs"
+import { forecourtRings } from "./forecourts.mjs"
+import { capRasterSpikes } from "./cap-spikes.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.join(here, "..")
@@ -66,7 +68,7 @@ const corr = loadCorrections(path.join(root, "corrections"))
 // Districts: real borders (pipeline/districts.mjs).
 const { districts, districtAt, report: districtReport } = buildDistricts(corr.districts, osm.districts, project)
 
-const ctx = { project, unproject, rect, corr, districtAt, grid: new Grid(rect, 2), gaps: { noMinaret: [], landmarks: [] } }
+const ctx = { project, unproject, rect, corr, districtAt, grid: new Grid(rect, 2), gaps: { noMinaret: [], landmarks: [], forecourt: [] }, forecourts: forecourtRings(corr.forecourts, project) }
 const { water, banks } = buildWater(osm, ctx)
 const areas = buildAreas(osm, ctx)
 const net = buildRoads(osm, ctx)
@@ -76,6 +78,7 @@ ctx.clear = corr.models.map(m => clearRing(m, project)).filter(Boolean)
 const open = buildOpenBuildings(readFootprints(root, obLock), bld.buildings, net.roads, ctx)
 console.log(`Open Buildings: ${open.stat.kept} footprints added of ${open.stat.read} (${open.stat.onOsm} on OSM buildings, ${open.stat.onWater} in water, ${open.stat.inPark} in parks, ${open.stat.slivers} slivers dropped, ${open.stat.cutBack} cut back from buildings or streets)`)
 for (const ring of ctx.clear) ctx.grid.fill([ring], Bit.building) // nothing invented under a hand-built model
+for (const f of ctx.forecourts) ctx.grid.fill([f.ring], Bit.building)
 const filler = buildFiller(net.roads, ctx)
 const places = buildLandmarks(osm, net.roads, ctx)
 
@@ -101,6 +104,8 @@ const toUtm = (x, z) => utm(...unproject(x, z))
 const check = checkHeights(real, grid, { toUtm, districts })
 const raised = applyHeights(real, grid, toUtm)
 console.log(`Open Buildings heights: ${raised.set} of ${raised.tried} guessed heights read from the raster (${raised.noSignal} with no building seen, ${raised.saturated} at its cap)`)
+const capped = capRasterSpikes(real)
+console.log(`Raster spike cap: ${capped.capped} tiny raster-only footprints lowered to neighbours' median`)
 const buildings = [...real, ...filler]
 for (const d of districts) {
     const mine = buildings.filter(b => b.district === d.index)

@@ -54,6 +54,7 @@ export function loadCorrections(dir) {
     const { districts } = JSON.parse(read("districts.json"))
     const { plateaus } = JSON.parse(read("ground.json"))
     const { models, far = [], farGround = null } = JSON.parse(read("models.json"))
+    const forecourts = JSON.parse(read("forecourts.json"))
     // What a model replaces is hidden like any other hand correction, so the build log lists a ref that matched nothing.
     for (const m of models)
         for (const ref of m.replaces ?? []) {
@@ -64,5 +65,5 @@ export function loadCorrections(dir) {
         for (const p of problems) console.error(`correction problem: ${p}`)
         process.exit(1)
     }
-    return { features, added, landmarks, districts, plateaus, models, far, farGround, used: new Set() }
+    return { features, added, landmarks, districts, plateaus, models, far, farGround, forecourts, used: new Set() }
 }

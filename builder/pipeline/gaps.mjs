@@ -51,6 +51,10 @@ export function writeGaps(file, map, g) {
         "small way with `man_made=tower` + `tower:type=minaret` (and a `height` if you know it).", "",
         ...g.noMinaret.slice(0, 20).map(b => `- ${b.name || b.nameAr || "Mosque"} ${link(b.osm)}`))
     streetLevel(lines, map, g)
+    if (g.forecourt?.length) lines.push("", "## Buildings on open forecourts", "",
+        "These centres sat on open ground or a landmark apron we keep clear (`corrections/forecourts.json`). The build drops them; fixing the outline or `building` tag in OSM when the place is built is better.", "",
+        "| OSM | Forecourt |", "| --- | --- |",
+        ...g.forecourt.slice(0, 40).map(r => `| ${link(r.osm)} | ${r.id ?? ""} |`))
     if (g.slips.length) lines.push("", "## Tagging slips", "", "`min_height` at or above `height` (the map reads the height as the part's own):", "", ...g.slips.map(r => `- ${link(r)}`))
     if (g.landmarks.length) lines.push("", "## Landmarks not found by name", "", ...g.landmarks.map(l => `- ${l.name}`))
     fs.mkdirSync(new URL(".", `file://${file}`).pathname, { recursive: true })

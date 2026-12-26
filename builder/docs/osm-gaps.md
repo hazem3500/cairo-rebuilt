@@ -13,8 +13,8 @@ Add `building:levels` (floors above ground) or `height` (metres) to buildings yo
 | Gezira | 173 | 8 (5%) |
 | Zamalek | 602 | 54 (9%) |
 | Manial and Roda Island | 469 | 29 (6%) |
-| Downtown (Khedival Cairo) | 581 | 64 (11%) |
-| Garden City | 437 | 23 (5%) |
+| Downtown (Khedival Cairo) | 571 | 63 (11%) |
+| Garden City | 425 | 19 (4%) |
 | Abdeen | 93 | 0 (0%) |
 | Bulaq | 1959 | 17 (1%) |
 | Islamic Cairo | 4112 | 6 (0%) |
@@ -88,7 +88,7 @@ A few without English names:
 
 ## Mosques with no minaret mapped
 
-127 mosques have no minaret in OSM, so the map guesses one at a corner. Map it as a node or a
+126 mosques have no minaret in OSM, so the map guesses one at a corner. Map it as a node or a
 small way with `man_made=tower` + `tower:type=minaret` (and a `height` if you know it).
 
 - Mosque of Ahmed Ibn Tulun [r74081](https://www.openstreetmap.org/relation/74081)
@@ -151,8 +151,8 @@ Mapped nodes only (`natural=tree`, `highway=street_lamp`, shops and amenities, `
 | Gezira | 171 | 0 | 118 | 35 | 1 |
 | Zamalek | 604 | 0 | 124 | 247 | 3 |
 | Manial and Roda Island | 469 | 0 | 0 | 138 | 8 |
-| Downtown (Khedival Cairo) | 1295 | 26 | 0 | 260 | 2 |
-| Garden City | 679 | 15 | 0 | 78 | 0 |
+| Downtown (Khedival Cairo) | 1272 | 26 | 0 | 260 | 2 |
+| Garden City | 667 | 15 | 0 | 78 | 0 |
 | Abdeen | 2327 | 56 | 0 | 42 | 10 |
 | Bulaq | 8255 | 55 | 81 | 38 | 5 |
 | Islamic Cairo | 20514 | 678 | 0 | 178 | 138 |
@@ -173,6 +173,35 @@ Mapped nodes only (`natural=tree`, `highway=street_lamp`, shops and amenities, `
 ### Places without names
 
 699 of 2936 mapped places (bank, fuel, shop, cafe, mosque, health, ...) have no name, and 733 more have no Arabic name (`name:ar`). A few metro stations without an English name: [n13481565297](https://www.openstreetmap.org/node/13481565297), [n13481579124](https://www.openstreetmap.org/node/13481579124), [n13484506020](https://www.openstreetmap.org/node/13484506020), [n13484506021](https://www.openstreetmap.org/node/13484506021), [n13484506022](https://www.openstreetmap.org/node/13484506022), [n13484506023](https://www.openstreetmap.org/node/13484506023), [n13484506024](https://www.openstreetmap.org/node/13484506024), [n13484506025](https://www.openstreetmap.org/node/13484506025), [n13484506026](https://www.openstreetmap.org/node/13484506026), [n13484506027](https://www.openstreetmap.org/node/13484506027), [n13484506028](https://www.openstreetmap.org/node/13484506028).
+
+## Buildings on open forecourts
+
+These centres sat on open ground or a landmark apron we keep clear (`corrections/forecourts.json`). The build drops them; fixing the outline or `building` tag in OSM when the place is built is better.
+
+| OSM | Forecourt |
+| --- | --- |
+| [r10671997](https://www.openstreetmap.org/relation/10671997) | mogamma-forecourt |
+| [r10671998](https://www.openstreetmap.org/relation/10671998) | arab-league-forecourt |
+| [w28845672](https://www.openstreetmap.org/way/28845672) | arab-league-forecourt |
+| [w686194642](https://www.openstreetmap.org/way/686194642) | mogamma-forecourt |
+| [w768018731](https://www.openstreetmap.org/way/768018731) | nile-ritz-forecourt |
+| [w768018733](https://www.openstreetmap.org/way/768018733) | nile-ritz-forecourt |
+| [w768018735](https://www.openstreetmap.org/way/768018735) | nile-ritz-forecourt |
+| [w769798822](https://www.openstreetmap.org/way/769798822) | mogamma-forecourt |
+| [w769798828](https://www.openstreetmap.org/way/769798828) | mogamma-forecourt |
+| [w769798829](https://www.openstreetmap.org/way/769798829) | mogamma-forecourt |
+| [w769798831](https://www.openstreetmap.org/way/769798831) | mogamma-forecourt |
+| [w769798835](https://www.openstreetmap.org/way/769798835) | mogamma-forecourt |
+| [w769798836](https://www.openstreetmap.org/way/769798836) | mogamma-forecourt |
+| [w1232691603](https://www.openstreetmap.org/way/1232691603) | museum-corniche-open |
+| [w1232691604](https://www.openstreetmap.org/way/1232691604) | museum-corniche-open |
+| [w1233811516](https://www.openstreetmap.org/way/1233811516) | museum-corniche-open |
+| [w1233811518](https://www.openstreetmap.org/way/1233811518) | museum-corniche-open |
+| [w1233811536](https://www.openstreetmap.org/way/1233811536) | museum-corniche-open |
+| [w1233811537](https://www.openstreetmap.org/way/1233811537) | museum-corniche-open |
+| [w1233811538](https://www.openstreetmap.org/way/1233811538) | museum-corniche-open |
+| [w1233811539](https://www.openstreetmap.org/way/1233811539) | museum-corniche-open |
+| [w1233811540](https://www.openstreetmap.org/way/1233811540) | museum-corniche-open |
 
 ## Tagging slips
 

@@ -44,6 +44,7 @@ export async function loadOurs(get){
   const keep=new Set(),foot=[],push=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}foot.push({r,m:mid(r),a,b,c,d})};
   // their buildings a model stands on (gone, or turned into a stand-in) and the ones the Harb square model re-cuts
   BL.forEach((b,i)=>{if(i<orig.length&&b[5]===9&&b[4][0]!==orig[i]&&orig[i].length>=6)push(orig[i]);if(b[1]==='w'&&b[5]===9&&b[4][0].length>=6)push(b[4][0])});
+  try{for(const r of (await get(DIR+'forecourts.json')).rings)if(r.length>=6)push(r)}catch(e){console.error(e)}
   try{for(const [,r] of await get('lm_solid.json'))push(r)}catch(e){console.error(e)}
   try{const D=await get('harb.json');for(const i of D.tint)keep.add(i);for(const [i] of D.rings)keep.add(i)}catch(e){console.error(e)}
   for(const i of keep)if(BL[i]&&i<orig.length)push(BL[i][4][0]);

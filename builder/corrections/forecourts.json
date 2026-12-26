@@ -1,0 +1,66 @@
+{
+  "about": "Open ground and landmark forecourts where no building footprint should stand. The build drops any OSM or Open Buildings polygon whose centre lies inside a hand ring; the game reads the same rings from the Downtown export so ?data=ours keeps them clear of our blocks too.",
+  "areas": [
+    {
+      "id": "museum-corniche-open",
+      "note": "Open ground between the Egyptian Museum and the corniche; the National Democratic Party headquarters that stood here was demolished in 2011 (on-site, 2026-12-26). OSM and Open Buildings still place blocks here.",
+      "ring": [
+        [30.0486, 31.23345],
+        [30.04855, 31.2322],
+        [30.0484, 31.2305],
+        [30.048, 31.2298],
+        [30.0475, 31.2297],
+        [30.047, 31.2299],
+        [30.04685, 31.2306],
+        [30.047, 31.2318],
+        [30.0474, 31.2329],
+        [30.048, 31.2334],
+        [30.0486, 31.23345]
+      ]
+    },
+    {
+      "id": "mogamma-forecourt",
+      "note": "The open apron in front of the Mogamma (Mugamma) on Tahrir Square",
+      "ring": [
+        [30.04355, 31.23385],
+        [30.04355, 31.23595],
+        [30.04205, 31.23595],
+        [30.04205, 31.23385],
+        [30.04355, 31.23385]
+      ]
+    },
+    {
+      "id": "arab-league-forecourt",
+      "note": "Approach and gardens west of the Arab League building",
+      "ring": [
+        [30.04515, 31.23175],
+        [30.04515, 31.23435],
+        [30.04385, 31.23435],
+        [30.04385, 31.23175],
+        [30.04515, 31.23175]
+      ]
+    },
+    {
+      "id": "omar-makram-forecourt",
+      "note": "The square and stairs around Omar Makram mosque beside the Nile",
+      "ring": [
+        [30.04375, 31.23355],
+        [30.04375, 31.23465],
+        [30.04255, 31.23465],
+        [30.04255, 31.23355],
+        [30.04375, 31.23355]
+      ]
+    },
+    {
+      "id": "nile-ritz-forecourt",
+      "note": "The Semiramis / Nile corniche hotel forecourt (Ritz site on the river bank)",
+      "ring": [
+        [30.04335, 31.23185],
+        [30.04335, 31.23305],
+        [30.04235, 31.23305],
+        [30.04235, 31.23185],
+        [30.04335, 31.23185]
+      ]
+    }
+  ]
+}

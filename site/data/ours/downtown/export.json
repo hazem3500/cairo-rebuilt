@@ -15,15 +15,15 @@
   },
   "buildings": {
     "file": "buildings.json",
-    "count": 1298,
+    "count": 1275,
     "fillerLeftOut": 177,
     "degenerateDropped": 0,
     "bySource": {
       "m": 30,
-      "f": 40,
-      "g": 854,
-      "t": 157,
-      "e": 217
+      "f": 39,
+      "g": 860,
+      "t": 142,
+      "e": 204
     }
   },
   "terrain": {

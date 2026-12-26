@@ -8,7 +8,7 @@ const O=await loadOurs(get);
 const g=O.wrap(()=>0);
 // Tahrir Square's street is the zero of the game: our ground must agree there, and be higher where the city is
 const tahrir=g(-511,-510);if(Math.abs(tahrir)>.3)fail('ground at Tahrir Square should be level with the street, got '+tahrir);else console.log('ground at Tahrir Square',tahrir.toFixed(2),'m');
-if(g(0,0)<5)fail('ground at the game origin should be well above Tahrir, got '+g(0,0));
+if(g(0,0)<1||g(0,0)>6)fail('ground at the game origin should rise only gently from Tahrir (Downtown is nearly flat), got '+g(0,0));
 if(g(-1100,0)>-2.5)fail('the Nile bed is held at the bank, got '+g(-1100,0));
 // beyond our grid theirs takes over, with no step in between
 const edge=O.x1,theirs=g(edge+400,0);if(theirs!==0)fail('beyond the margin the ground is theirs, got '+theirs);

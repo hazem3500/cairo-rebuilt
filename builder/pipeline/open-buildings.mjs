@@ -10,6 +10,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { area, inside, simplifyRing } from "./geo.mjs"
 import { guessHeight } from "./buildings.mjs"
+import { inForecourt } from "./forecourts.mjs"
 import { districtRoof } from "./districts.mjs"
 import { Bit } from "./raster.mjs"
 import { areaCentroid, bounds, halfPlanes, clipHalfPlane, perimeter, ringArea, subtractConvex, triangulate } from "./clip.mjs"
@@ -96,6 +97,7 @@ export function buildOpenBuildings(rows, osmBuildings, roads, ctx) {
         // Parks, gardens and squares hold kiosks and shelters, not the blocks a district guess would raise there.
         if (grid.get(cx, cz) & Bit.open) return void stat.inPark++
         if (ctx.clear?.some(r => inside(r, cx, cz))) return void stat.onOsm++ // under a hand-built model
+        if (inForecourt(ctx.forecourts ?? [], cx, cz)) return void stat.onOsm++
         const others = osm.near(box).filter(o => touches(o.box, box))
         if (others.some(o => inside(o.pts, cx, cz))) return void stat.onOsm++
         // Share of the footprint lying on OSM buildings, by sampling it every metre or so.

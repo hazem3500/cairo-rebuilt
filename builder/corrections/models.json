@@ -93,12 +93,12 @@
       "replacesNote": "w10873198 is the museum's outline, the other three its building parts (the front wings, the long gabled roof, the dome)",
       "clear": {
         "x": [
-          -66,
-          66
+          -130,
+          75
         ],
         "z": [
-          -72,
-          62
+          -85,
+          70
         ]
       }
     },
