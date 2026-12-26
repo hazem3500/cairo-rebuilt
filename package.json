@@ -12,7 +12,8 @@
     "data:fetch": "npm --prefix builder run fetch",
     "data:build": "npm --prefix builder run build",
     "data:map": "npm --prefix builder run map",
-    "data:test": "node --test builder/test/*.test.js"
+    "data:test": "node --test builder/test/*.test.js",
+    "data:verify": "npm --prefix builder run verify"
   },
   "devDependencies": { "three": "0.170.0" }
 }

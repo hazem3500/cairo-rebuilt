@@ -5,13 +5,16 @@
   "type": "module",
   "license": "MIT",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "fetch": "node pipeline/fetch.mjs && node pipeline/fetch-open-buildings.mjs && node pipeline/fetch-heights.mjs && node pipeline/fetch-ground.mjs",
     "build": "node pipeline/build.mjs",
     "map": "npm run fetch && npm run build",
     "geojson": "node pipeline/geojson.mjs",
     "check-model": "node tools/check-model.mjs --all",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "verify": "node tools/verify-data.mjs"
   }
 }
