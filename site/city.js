@@ -201,7 +201,7 @@ const mons=[],onF=[],base=b=>BASE[b];
 let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS,honkBack:(x,y)=>emit('honk',{x,z:-y})};
 const LT=initLight({R,S,cam,U,world,sun});
 await breath();world.tahrir=TQ;const life=initLife(world);redetail=()=>life.refreshDetail();TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
-initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e));
+later(()=>initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e)));
 BR.start(world);BR.done=()=>{for(const e of life.dbg.E)e.bk=e.rm=undefined};onF.push(()=>BR.step(F,riding));
 wear.start(world,life);
 const tq=initTahrir({...world,FL,wp,mons},TQ);onF.push(tq.frame);
