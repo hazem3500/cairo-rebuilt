@@ -8,17 +8,22 @@ const V3=(x,y,z)=>new T.Vector3(x,y,z),ANC=7,CAP=28,EYE=29,GRIP=30,GLASS=31,PHON
 // people a phone leaves out: near doubles of others, so the look of the street stays the same
 const LITE=new Set(['bob','track','khaki','white','gal3','longcardi','office','boy2']);
 const qm=(x,y,z,w,m)=>{m[0]=1-2*(y*y+z*z);m[1]=2*(x*y-z*w);m[2]=2*(x*z+y*w);m[3]=2*(x*y+z*w);m[4]=1-2*(x*x+z*z);m[5]=2*(y*z-x*w);m[6]=2*(x*z-y*w);m[7]=2*(y*z+x*w);m[8]=1-2*(x*x+y*y)};
-export async function crowdModels({b,H,o0},map,phone){const use=H.crowd.map((k,i)=>i).filter(i=>!phone||!LITE.has(H.crowd[i].n)),NB=H.bones.length,ST=(NB+ANC)*3,Wd=use.length*ST,Ht=(()=>{const q=H.clips.find(c=>c.n==='sit');H.clips.push({n:'floor',row:H.rows,f:q.f,o:q.o,floor:1});return H.rows+q.f+1})(),P=new Uint16Array(Wd*Ht*4),half=T.DataUtils.toHalfFloat,ix=Object.fromEntries(H.bones.map((n,i)=>[n,i]));
+export async function crowdModels({b,H,o0},map,phone){const use=H.crowd.map((k,i)=>i).filter(i=>!phone||!LITE.has(H.crowd[i].n)),NB=H.bones.length,ST=(NB+ANC)*3,Wd=use.length*ST,Ht=(()=>{let r=H.rows;// clips made from the others: sitting on the ground (the legs of 'sit' thrown forward), and arm poses on the standing ones (arms below)
+ for(const [n,from,key] of[['floor','sit','floor'],['wave','idle','arm'],['carry','idle','arm'],['carrywalk','slow','arm']]){const q=H.clips.find(c=>c.n===from);H.clips.push({n,row:r,f:q.f,o:q.o,[key]:key==='floor'?1:n});r+=q.f}return r+1})(),P=new Uint16Array(Wd*Ht*4),half=T.DataUtils.toHalfFloat,ix=Object.fromEntries(H.bones.map((n,i)=>[n,i]));
  const kinds=[],S=new Float32Array((NB+ANC)*12),m=new Float32Array(9),clip={};for(const c of H.clips)clip[c.n]=c;
  const hold=(cn,f,fr,g)=>{const c=clip[cn],q=new Int16Array(b,o0+c.o[g].q,c.f*NB*4),e=(Math.round(fr*c.f)*NB+f)*4;return new T.Quaternion(q[e],q[e+1],q[e+2],q[e+3]).normalize()};
  for(let u=0;u<use.length;u++){const ki=use[u];if(u%4===3)await new Promise(q=>setTimeout(q));const k=H.crowd[ki],J=k.J,R=k.R.map(q=>new T.Quaternion(...q).normalize().invert()),hip=J[0][1],sole=[];for(const s of['L','R']){const t=J[ix[s+' Toe0']],a=J[ix[s+' Foot']];sole.push([ix[s+' Toe0'],t[0],0,t[2]],[ix[s+' Toe0'],t[0],0,t[2]+.07*hip/.9],[ix[s+' Foot'],a[0],0,a[2]-.05*hip/.9])}
   const g=k.g,rh=ix['R Hand'],gp=J[ix['R Finger2']].map((v,c)=>v*.75+J[ix['R Finger21']][c]*.25),hd=k.head,hs=Math.min(.092,(hd[1][0]-hd[0][0])/2)/.092,qi=(cn,fr)=>hold(cn,rh,fr,g).multiply(R[rh]).invert();
   // things people wear or hold hang on extra bones, placed once per body in its resting pose
   const L=[[5,V3(0,hd[1][1],k.eye[2]-.075),new T.Quaternion,hs],[5,V3(...k.eye),new T.Quaternion,hs],[rh,V3(...gp),null,1],[rh,V3(...gp),qi('sitdrink',.12),1],[rh,V3(...gp),qi('text',.3),1],[3,V3(...J[3]),new T.Quaternion,hip/.9],[rh,V3(...gp),qi('walktel',0).multiply(new T.Quaternion().setFromEuler(new T.Euler(.45,1.35,.0,'YXZ'))),1]],LM=L.map(([bn,p,q,s])=>{const M=new T.Matrix4().compose(p,q||new T.Quaternion,V3(s,s,s));return M.elements});
-  const info={n:k.n,g,kid:k.kid,hip,seat:0,stride:{},far:null};
+  // arms: the upper arm and forearm (with hand and fingers) pointed along given directions, as the one rotation each bone takes; x is outwards from the body, y up, z forwards
+  const dirv=(a,b)=>V3(...J[ix[b]]).sub(V3(...J[ix[a]])).normalize(),rot=(d0,d1)=>{const r=new T.Quaternion().setFromUnitVectors(d0,d1.normalize()),M=new Float32Array(9);qm(r.x,r.y,r.z,r.w,M);return M},
+   arm=(s,u,f)=>{const sx=s==='R'?-1:1,U=rot(dirv(s+' UpperArm',s+' Forearm'),V3(u[0]*sx,u[1],u[2])),F=rot(dirv(s+' Forearm',s+' Hand'),V3(f[0]*sx,f[1],f[2]));return[[ix[s+' UpperArm'],U],...[' Forearm',' Hand',' Finger0',' Finger2',' Finger21'].map(n=>[ix[s+n],F])]};
+  let tray=null;const armPose=(n,t)=>{if(n==='wave'){const w=Math.sin(t*Math.PI*4);return new Map(arm('R',[.65,.65,.12],[.15+.5*w,.9,.12]))}return tray||(tray=new Map([...arm('R',[.12,-.95,.28],[-.30,.04,.95]),...arm('L',[.12,-.95,.28],[-.30,.04,.95])]))};
+  const info={n:k.n,g,kid:k.kid,hip,top:hd[1][1],seat:0,stride:{},far:null};
   for(const c of H.clips){const A=c.o[g],q=new Int16Array(b,o0+A.q,c.f*NB*4),p=new Int16Array(b,o0+A.p,c.f*3),Y=[];let sit=0;if(A.s)info.stride[c.n]=A.s*hip;
    const fl=c.floor?new Map(['L','R'].flatMap(q=>{const x=Math.sign(J[ix[q+' Thigh']][0])||1,l=q==='L'?1:0,to=(...v)=>new T.Quaternion().setFromUnitVectors(V3(0,-1,0),V3(...v).normalize()),W=r=>{const M=new Float32Array(9);qm(r.x,r.y,r.z,r.w,M);return M},th=W(to(.80*x,.10,.58)),ca=W(to(-.93*x,-.20,l?.36:.02));return[[ix[q+' Thigh'],th],[ix[q+' Calf'],ca],[ix[q+' Foot'],ca],[ix[q+' Toe0'],ca]]})):null;
-   const frame=f=>{const e=f*NB*4;for(let i=0;i<NB;i++){const x=q[e+i*4],y=q[e+i*4+1],z=q[e+i*4+2],w=q[e+i*4+3],r=R[i],bx=r.x,by=r.y,bz=r.z,bw=r.w;let X=w*bx+x*bw+y*bz-z*by,Y0=w*by-x*bz+y*bw+z*bx,Z=w*bz+x*by-y*bx+z*bw,W0=w*bw-x*bx-y*by-z*bz;const l=1/Math.hypot(X,Y0,Z,W0);qm(X*l,Y0*l,Z*l,W0*l,m);if(fl&&fl.has(i))m.set(fl.get(i));const o=i*12,j=J[i];S[o]=m[0];S[o+1]=m[1];S[o+2]=m[2];S[o+4]=m[3];S[o+5]=m[4];S[o+6]=m[5];S[o+8]=m[6];S[o+9]=m[7];S[o+10]=m[8];
+   const frame=f=>{const ov=c.arm?armPose(c.arm,f%c.f/c.f):fl,e=f*NB*4;for(let i=0;i<NB;i++){const x=q[e+i*4],y=q[e+i*4+1],z=q[e+i*4+2],w=q[e+i*4+3],r=R[i],bx=r.x,by=r.y,bz=r.z,bw=r.w;let X=w*bx+x*bw+y*bz-z*by,Y0=w*by-x*bz+y*bw+z*bx,Z=w*bz+x*by-y*bx+z*bw,W0=w*bw-x*bx-y*by-z*bz;const l=1/Math.hypot(X,Y0,Z,W0);qm(X*l,Y0*l,Z*l,W0*l,m);if(ov&&ov.has(i))m.set(ov.get(i));const o=i*12,j=J[i];S[o]=m[0];S[o+1]=m[1];S[o+2]=m[2];S[o+4]=m[3];S[o+5]=m[4];S[o+6]=m[5];S[o+8]=m[6];S[o+9]=m[7];S[o+10]=m[8];
       let px,py,pz;if(i===0){px=p[f*3]/16000*hip;py=p[f*3+1]/16000*hip;pz=p[f*3+2]/16000*hip}else{const a=H.parent[i]*12,d=J[H.parent[i]],dx=j[0]-d[0],dy=j[1]-d[1],dz=j[2]-d[2];px=S[a]*j[0]+S[a+1]*j[1]+S[a+2]*j[2]+S[a+3];py=S[a+4]*j[0]+S[a+5]*j[1]+S[a+6]*j[2]+S[a+7];pz=S[a+8]*j[0]+S[a+9]*j[1]+S[a+10]*j[2]+S[a+11]}
       S[o+3]=px-(m[0]*j[0]+m[1]*j[1]+m[2]*j[2]);S[o+7]=py-(m[3]*j[0]+m[4]*j[1]+m[5]*j[2]);S[o+11]=pz-(m[6]*j[0]+m[7]*j[1]+m[8]*j[2])}};
    for(let f=0;f<c.f;f+=2){frame(f);let y=9;for(const [i,sx,sy,sz] of sole){const o=i*12;y=Math.min(y,S[o+4]*sx+S[o+5]*sy+S[o+6]*sz+S[o+7])}Y.push(y);sit+=p[f*3+1]/16000*hip}
@@ -77,7 +82,7 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
   const pm=this.pm;for(let i=0;i<this.count;i++){const o=i*16+12,p=i*3;pm[p]=M[o];pm[p+1]=M[o+1];pm[p+2]=M[o+2]}}
  put(m,o,x,ra,rb,mx,f,vx,vy,vz){const A=m.pk.array,M=this.mats,q=m.count++*m.pk.stride;for(let k=0;k<16;k++)A[q+k]=M[o+k];A[q+16]=x;A[q+17]=ra;A[q+18]=rb;A[q+19]=mx;A[q+20]=f;A[q+21]=vx;A[q+22]=vy;A[q+23]=vz}}
 // what can be worn or carried; each piece is modelled around the bone it hangs on
-export const A={TAQIYA:0,CAP:1,TURBAN:2,GLASSES:3,SHADES:4,BAG:5,PACK:6,HANDBAG:7,PHONE:8,TEA:9,VEIL:10,CALL:11};
+export const A={TAQIYA:0,CAP:1,TURBAN:2,GLASSES:3,SHADES:4,BAG:5,PACK:6,HANDBAG:7,PHONE:8,TEA:9,VEIL:10,CALL:11,TRAY:12};
 function wear(){const P=[];const G=(g,r,gg,b,a=0,f)=>{g=g.index?g.toNonIndexed():g;if(f)f(g);g.deleteAttribute('uv');const n=g.attributes.position.count,k=new Float32Array(n*4);for(let i=0;i<n;i++)k.set([r,gg,b,a],i*4);g.setAttribute('aK',new T.BufferAttribute(k,4));return g},J=l=>{const n=l.reduce((s,g)=>s+g.attributes.position.count,0),o=new T.BufferGeometry();for(const [k,c] of[['position',3],['normal',3],['aK',4]]){const a=new Float32Array(n*c);let p=0;for(const g of l){a.set(g.attributes[k].array,p);p+=g.attributes[k].array.length}o.setAttribute(k,new T.BufferAttribute(a,c))}return o};
  const mv=(x,y,z)=>g=>g.translate(x,y,z),lathe=(pts,n=14)=>new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),n),box=(a,b,c,x=0,y=0,z=0)=>new T.BoxGeometry(a,b,c).translate(x,y,z),tube=(p,r,s=8,q=4)=>new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v=>V3(...v))),s,r,q),bend=(g,f)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const v=f(p.getX(i),p.getY(i),p.getZ(i));p.setXYZ(i,v[0],v[1],v[2])}g.computeVertexNormals();return g};
  // knitted skullcap
@@ -99,7 +104,10 @@ function wear(){const P=[];const G=(g,r,gg,b,a=0,f)=>{g=g.index?g.toNonIndexed()
  P.push([J([G(lathe([[0,-.034],[.026,-.034],[.029,.0],[.031,.046]],10),.17,.045,.010,2),G(new T.CircleGeometry(.029,10).rotateX(-Math.PI/2).translate(0,.034,0),.10,.025,.006,2)]),GLASS]);
  // face veil: a cloth from just under the eyes to the chest, and a band across the brow
  const veil=new T.PlaneGeometry(1,1,14,8);bend(veil,(x,y)=>{const t=.5-y,X=x*(.186+.05*t),q=Math.abs(X/(.085+.03*t));return[X,-.024-.004*q-t*.235,.021+.020*Math.exp(-((X*42)**2)-((t-.05)*9)**2)-.062*q*q*q*(1-.3*t)+.012*Math.sin(t*3.1)]});P.push([J([G(veil,1,1,1,1)]),EYE]);
- P.push([call,TEL]);return P}
+ P.push([call,TEL]);
+ // a round brass tray with two tea glasses, for the carry pose: held level in front of the chest, so it hangs on the grip of the right hand and reaches across to where the left hand is
+ P.push([J([G(lathe([[0,0],[.18,0],[.205,.014],[.196,.022],[0,.022]],20).translate(.14,.0,-.03),.78,.62,.30,2),...[[.07,.03],[.19,-.06]].map(([a,b])=>G(lathe([[0,-.034],[.026,-.034],[.029,.0],[.031,.046]],10).scale(.9,.9,.9).translate(.14+a,.056,-.03+b),.17,.045,.010,2))]),GRIP]);
+ return P}
 
 // ================= what they do
 // Everyone is a walker, a companion of one, or sits, stands or leans at a spot. Spots belong to a street and are worked
@@ -350,12 +358,16 @@ const KIND={vendor:'v',seller:'v',vend:'v',customer:'q',queue:'q',buyer:'q',stan
  const dress=h=>{if(!C||h.on)return;h.on=1;person(h.i,WHO[h.look]||'any',h);h.g=[h];h.hand='';C.acc[h.i]=h.worn;C.snap(h.i,'idle')};
  const hostStep=dt=>{for(let n=hosts.length;n--;){const h=hosts[n];dress(h);if(!h.on)continue;
    const mv=Math.hypot(h.px-h.lx,h.py-h.ly);h.lx=h.px;h.ly=h.py;if(h.go&&mv>.04)h.ta=Math.atan2(h.px-h.ox,-(h.py-h.oy));if(mv>.04){h.ox=h.px;h.oy=h.py}
-   ang(h,h.ta,dt*8);h.sp+=(mv/dt-h.sp)*Math.min(1,dt*6);const wnt=h.sp>(h.walking?.12:.25)?gait(h,Math.min(h.sp,h.v0*1.2)):'idle';h.walking=wnt!=='idle';if(C.name(h.i)!==wnt&&C.mx[h.i]<=0)C.play(h.i,wnt);C.step(h.i,dt,mv,h.h);
+   ang(h,h.ta,dt*8);h.sp+=(mv/dt-h.sp)*Math.min(1,dt*6);const pz=h.pose,mov=h.sp>(h.walking?.12:.25)&&pz!=='sit',kd=C.kinds[C.kind[h.i]],floor=pz==='sit'&&h.seat<.2;if(h.ht)h.h=h.ht/kd.top;
+   // a pose of the host's: sitting (on a seat h.seat high, or on the floor), a wave, a tray carried in both hands; walking carries the tray, and any other pose gives way to the walk
+   if(h.pw!==pz){h.pw=pz;if(pz==='carry')C.give(h.i,A.TRAY);else C.take(h.i,A.TRAY)}
+   const wnt=mov?(pz==='carry'?'carrywalk':gait(h,Math.min(h.sp,h.v0*1.2))):floor?'floor':pz?pz:'idle';h.walking=mov;if(C.name(h.i)!==wnt&&C.mx[h.i]<=0)C.play(h.i,wnt);C.step(h.i,dt,mv,h.h);
    const g=gy(h.px,h.py),z1=w.bridges?w.bridges.deck(h.px,h.py,g+1.5,g)+.1:g+.1;h.z=h.z===undefined?z1:h.z+(z1-h.z)*Math.min(1,dt*6);
    h.f=Math.max(0,Math.min(1,h.f+(h.dying?-dt:dt)/.4));if(h.dying&&h.f<=0){hide(C,h.i);hide(blob,h.i);C.fd[h.i]=0;C.acc[h.i]=0;hosts.splice(n,1);hfree.push(h.i-NP-NG(phone));continue}
-   C.fd[h.i]=h.f;place(C,h.i,h.px,h.z+.03,-h.py,h.a,h.h);place(blob,h.i,h.px,h.z+.06,-h.py,0,.3*h.h*h.f)}};
- const addPerson=({x,y,heading=0,look='any'})=>{if(!hfree.length)throw new Error('addPerson: no free place for another person (at most '+NH+')');const i=NP+NG(phone)+hfree.pop(),h={i,px:x,py:y,lx:x,ly:y,ox:x,oy:y,a:heading,ta:heading,sp:0,f:0,go:1,walking:false,look,e:0,z:undefined,on:0};hosts.push(h);C&&C.fd&&(C.fd[i]=0);
-  return{move(nx,ny,hd){if(h.dying)return;h.px=nx;h.py=ny;if(hd!==undefined){h.ta=hd;h.go=0}else h.go=1},face(hd){if(h.dying)return;h.ta=hd;h.go=0},remove(){h.dying=1}}};
+   C.fd[h.i]=h.f;place(C,h.i,h.px,h.z+.03+(pz==='sit'&&!floor?h.seat+(h.w?.125:.115)*h.h-kd.seat*h.h:0),-h.py,h.a,h.h);place(blob,h.i,h.px,h.z+.06,-h.py,0,.3*h.h*h.f)}};
+ const POSES=['','stand','sit','wave','carry'],poseOf=p=>{if(!POSES.includes(p||''))throw new Error('addPerson: pose must be one of '+POSES.slice(1).join(", ")+', got '+p);return p==='stand'?'':p||''};
+ const addPerson=({x,y,heading=0,look='any',height,pose,seat})=>{const pz0=poseOf(pose);if(!hfree.length)throw new Error('addPerson: no free place for another person (at most '+NH+')');const i=NP+NG(phone)+hfree.pop(),h={i,px:x,py:y,lx:x,ly:y,ox:x,oy:y,a:heading,ta:heading,sp:0,f:0,go:1,walking:false,look,e:0,z:undefined,on:0,pose:pz0,seat:seat??.45,ht:height>0?height:0};hosts.push(h);C&&C.fd&&(C.fd[i]=0);
+  return{move(nx,ny,hd){if(h.dying)return;h.px=nx;h.py=ny;if(hd!==undefined){h.ta=hd;h.go=0}else h.go=1},face(hd){if(h.dying)return;h.ta=hd;h.go=0},pose(p,st){if(h.dying)return;h.pose=poseOf(p);if(st!==undefined)h.seat=st},height(m){h.ht=m>0?m:0},remove(){h.dying=1}}};
  // a horn, a bell or a fright at (X, Y): people who stand look that way, people near it step aside
  const RX={horn:{look:1.8,aside:.5,away:1.8},bell:{look:2.2,aside:0,away:0},scare:{look:1.2,aside:1,away:3.2}};
  const react=(X,Y,r,kind)=>{const k=RX[kind]||RX.horn;let n=0;for(let i=0;i<NP;i++){const o=P[i];if(!(o.e>=0)||o.play||o.cr===3||o.spot)continue;const dx=o.px-X,dy=o.py-Y,d=Math.hypot(dx,dy);if(d>r)continue;n++;o.rxa=Math.atan2(-dx,dy);o.rx=k.look+rnd(0,.8);o.tw=-1;

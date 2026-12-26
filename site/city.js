@@ -2,6 +2,7 @@
 // loadCity({renderer,camera,base,...}) builds it; docs/MODULE.md has the interface. Units are metres: x east, y up, z south. Data files hold decimetres.
 
 import {initSpeed} from './speed.js';
+import {applyOldCity} from './oldcity.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {initLife} from './life.js';
@@ -73,6 +74,8 @@ const [LY,BL,ST]=await Promise.all([get('layers.json'),get('buildings.json'),get
 // loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (data/ours/ours.js, fetched only on request)
 const OU=o.data==='ours'?await import('./data/ours/ours.js').then(m=>m.loadOurs(get)).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
 const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));
+// the old-city fixes (oldcity.js): Al-Muizz Street south of Al-Azhar, and the footprints that stood on it
+const OC=await get('oldcity.json').catch(e=>{console.warn('oldcity.json:',e);return null}),ocDead=OC?applyOldCity(OC,{ST,L,BL}):null;
 const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L});
 const TQ=await prepTahrir({get,L,BL,ST,phone});
 await prepGezira({get,L,BL,phone});
@@ -121,12 +124,13 @@ await breath();const BR=initBridges({S,U,shade,wp,phone,gy,BS,cam,fogged}),bridg
 // ---- buildings, in 500 m tiles so only what is in view is drawn
 const TILE=500,tiles=new Map(),cnt={},SRC={m:0,f:0,w:0,g:1,t:1,e:2,x:3},box=new Float32Array((BL.length+300000)*4),BASE=new Float32Array(BL.length+300000),GRID=40,grid=new Map(),gk=(i,j)=>i*4096+j;
 const areaOf=r=>{let a=0;for(let k=0,j=r.length-2;k<r.length;j=k,k+=2)a+=r[j]*r[k+1]-r[k]*r[j+1];return Math.abs(a)/200};
-const reg=(bi)=>{if(dead&&dead.has(bi))return;const [h,src,nm,g,rings,style]=BL[bi];if(style!==9)cnt[SRC[src]]=(cnt[SRC[src]]||0)+1;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,lo=1e9;const r=rings[0];for(let i=0;i<r.length;i+=2){if(ground)lo=Math.min(lo,gy(r[i]/10,r[i+1]/10));x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1])}
+const reg=(bi)=>{if(dead&&dead.has(bi)){box.set([1e9,1e9,-1e9,-1e9],bi*4);return}const [h,src,nm,g,rings,style]=BL[bi];if(style!==9)cnt[SRC[src]]=(cnt[SRC[src]]||0)+1;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,lo=1e9;const r=rings[0];for(let i=0;i<r.length;i+=2){if(ground)lo=Math.min(lo,gy(r[i]/10,r[i+1]/10));x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);y0=Math.min(y0,r[i+1]);y1=Math.max(y1,r[i+1])}
  x0/=10;x1/=10;y0/=10;y1/=10;box.set([x0,y0,x1,y1],bi*4);BASE[bi]=lo<1e8?lo:0;
  for(let i=Math.floor(x0/GRID)+2000;i<=Math.floor(x1/GRID)+2000;i++)for(let j=Math.floor(y0/GRID)+2000;j<=Math.floor(y1/GRID)+2000;j++){const k=gk(i,j);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(bi)}
  if(style===9)return;BL[bi][5]=typeOf((x0+x1)/2,(y0+y1)/2,h/10,areaOf(rings[0]),style,!!nm,bi);const ti=Math.floor((x0+x1)/2/TILE),tj=Math.floor((y0+y1)/2/TILE),k=ti+','+tj;let t=tiles.get(k);if(!t)tiles.set(k,t={list:[],x:(ti+.5)*TILE,z:-(tj+.5)*TILE,m:null,f:null,fn:0});t.list.push(bi);if(t.m)drop(t)};
 const meshes=[],drop=t=>{for(const b of t.list)WL.delete(b);S.remove(t.m);t.m.geometry.dispose();meshes.splice(meshes.indexOf(t.m),1);t.m=null};
 await breath();if(OU){const r=await OU.swap(BL,orig).catch(e=>{console.error('data:ours buildings failed',e)});if(r){dead=r.dead;console.log('data:ours',r.dropped,'of theirs out,',r.added,'of ours in,',r.landmarks,'landmark footprints kept clear')}}
+if(ocDead&&ocDead.size)dead=new Set([...(dead||[]),...ocDead]);
 for(let i=0;i<BL.length;i++)reg(i);
 // a solid that arrives later (the landmarks, Giza): drawn or not, it is registered, and whoever listens is told
 const addB=b=>{BL.push(b);reg(BL.length-1);if(subs.length){const s=api.solidOf(BL.length-1);for(const f of subs)try{f([s])}catch(e){console.error(e)}}};
@@ -193,7 +197,7 @@ const land=L.bank[0];
 let bands=new Map(),nLand=0;const band=()=>{for(;nLand<land.length;nLand++){const r=land[nLand];for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const a=[r[i],r[i+1],r[j],r[j+1]];if(a[1]===a[3])continue;for(let k=Math.floor(Math.min(a[1],a[3])/400),e=Math.floor(Math.max(a[1],a[3])/400);k<=e;k++){const b=bands.get(k);b?b.push(a):bands.set(k,[a])}}}};
 const onLand=(x,y)=>{if(nLand!==land.length)band();x*=10;y*=10;let c=false;const b=bands.get(Math.floor(y/400));if(b)for(const a of b)if((a[1]>y)!==(a[3]>y)&&x<(a[2]-a[0])*(y-a[1])/(a[3]-a[1])+a[0])c=!c;return c};
 const mons=[],onF=[],base=b=>BASE[b];
-let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS};
+let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS,honkBack:(x,y)=>emit('honk',{x,z:-y})};
 const LT=initLight({R,S,cam,U,world,sun});
 await breath();world.tahrir=TQ;const life=initLife(world);TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
 initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e));
@@ -265,7 +269,7 @@ if(warm){reflect();envAt=1;await breath();if(post)post.warm(warm);life.show(fals
 {const t=new T.WebGLRenderTarget(16,16,{type:T.HalfFloatType}),all=S.children.filter(o=>!o.isLight&&o.visible),tone=R.toneMapping;let i=0,t0=performance.now();try{if(!warm){reflect();envAt=1;await breath()}while(i<all.length){for(const o of all)o.visible=false;const n=Math.min(all.length,i+6);R.toneMapping=T.NoToneMapping;R.setRenderTarget(t);for(;i<n;i++){all[i].visible=true;R.render(S,cam);all[i].visible=false;if(performance.now()-t0>50){i++;break}}R.setRenderTarget(null);R.toneMapping=tone;for(const o of all)o.visible=true;if(performance.now()-t0>50){say('Painting the city',(warm?.97:.55)+(warm?.02:.42)*i/all.length);await breath();t0=performance.now()}}}catch(e){console.error(e)}for(const o of all)o.visible=true;R.setRenderTarget(null);R.toneMapping=tone;t.dispose()}
 
 // ---- the city, handed over
-const api=createApi({T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get,L});
+const api=createApi({T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get,L,OC});
 await api.load().catch(e=>console.error(e));
 frame(.016,F,cam);render();await breath();warm?.rest();SP.reset();
 let audio=null,hostCtx=null,hostOut=null,disposed=false;
@@ -273,12 +277,12 @@ let audio=null,hostCtx=null,hostOut=null,disposed=false;
 const snd=o.sound?initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>null,riding:()=>false,hour:()=>clock.hour,share:()=>.7,host:true}):null;if(snd)onF.push(snd.frame);
 const markers=createMarkers({scene:S,groundAt:api.groundAt,order:100,changed:()=>{dirty=3}});onF.push(c=>markers.tick(performance.now()/1e3,c));
 const stats=()=>({camera:{...camStat},shadow:{...shStat}});
-const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,
+const city={hostRenderOrder:100,streaming,groundAt:api.groundAt,isWater:api.isWater,waterLevel:api.waterLevel,topAt:api.topAt,insideBuilding:api.insideBuilding,isQuiet:api.isQuiet,solidsNear:api.solidsNear,polesNear:api.polesNear,raycast:api.raycast,streetsNear:api.streetsNear,streetAt:api.streetAt,surfaceAt:api.surfaceAt,placesNear:api.placesNear,landmarks:api.landmarks,kerbAt:api.kerbAt,kerbHeight:api.KERB,removeBuilding:(a,b)=>{const id=api.buildingId(a,b);if(id<0)return null;return removeB([id])[0]||null},
  origin:{lat:30.049,lon:31.241},scene:S,uniforms:U,sun:{dir:sunDir,color:sun.color},get night(){return U.uNight.value},credits:OU?[...CREDITS,...OU.credits]:CREDITS,
  onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved:api.onSolidsRemoved,
  // for a host's game: people and traffic. Coordinates in metres, x east, z south
  keepClear(x,z,r){const k=life.keepClear(x,-z,r);return{move:(nx,nz,nr)=>k.move(nx,-nz,nr),remove:k.remove}},
- addPerson({x,z,heading=0,look}={}){const p=life.addPerson({x,y:-z,heading,look});return{move:(nx,nz,hd)=>p.move(nx,-nz,hd),face:p.face,remove:p.remove}},
+ addPerson({x,z,heading=0,look,height,pose,seat}={}){const p=life.addPerson({x,y:-z,heading,look,height,pose,seat});return{move:(nx,nz,hd)=>p.move(nx,-nz,hd),face:p.face,pose:p.pose,height:p.height,remove:p.remove}},
  react:(x,z,r,kind)=>life.react(x,-z,r,kind),
  marker:o=>markers.add(o),
  setTime,shade:(m,x={})=>shade(m,'',x.instanced?'vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;':wp,'',''),

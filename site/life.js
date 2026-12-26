@@ -288,7 +288,7 @@ const update=(dt,F,walking,cam,pl=null)=>{me=pl;const x=F.x,y=-F.z;dt=Math.min(d
   if(!e.br)for(const r of[2,4.5,7]){const X=o.px+sn*(r+1),Y=o.py+cs*(r+1);if(near(H1,X,Y,2,p=>{const ax=p.px-o.px,ay=p.py-o.py,f=ax*sn+ay*cs,l=ax*cs-ay*sn;return f>1&&f<r+3&&Math.abs(l)<o.hw+.37}))lim=Math.min(lim,Math.max(0,(r-2)*.8))}
   if(me){const ax=me.x-o.px,ay=me.y-o.py,f=ax*sn+ay*cs,l=ax*cs-ay*sn;if(f>-2&&f<10&&Math.abs(l)<1.9&&Math.abs(me.z-o.pz)<3)lim=Math.min(lim,Math.max(0,(f-o.hl-1.9)*.8))}
   // a host's horn (react): brake for a moment, and maybe honk back
-  if(o.brk>0){o.brk-=dt;lim=0}if(o.hd>0&&(o.hd-=dt)<=0)o.hb=1;
+  if(o.brk>0){o.brk-=dt;lim=0}if(o.hd>0&&(o.hd-=dt)<=0){o.hb=1;w.honkBack&&w.honkBack(o.px,o.py)}
   // a circle kept clear: stop short of it, and leave it when caught inside
   for(const q of zones){const ax=q.x-o.px,ay=q.y-o.py;if(Math.hypot(ax,ay)<q.r+o.hl){o.out=1;lim=0;continue}const f=ax*sn+ay*cs,l=ax*cs-ay*sn;if(f>0&&f<q.r+o.hl+14&&Math.abs(l)<q.r+o.hw+.6)lim=Math.min(lim,Math.max(0,(f-q.r-o.hl-1.2)*.8))}
   if(!e.br)lim=folk.giveWay(o,sn,cs,lim);

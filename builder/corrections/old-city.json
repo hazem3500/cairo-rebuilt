@@ -1,0 +1,89 @@
+{
+  "about": "What the game's old data is missing or has wrong around Al-Azhar, Al-Muizz Street and Bab Zuweila, fixed from OpenStreetMap (as of the pinned date in pipeline/area.json) by tools/old-city.mjs into site/oldcity.json. The module applies that file when it loads (site/oldcity.js). Map data: ODbL, (c) OpenStreetMap contributors.",
+  "area": {
+    "south": 30.036,
+    "north": 30.053,
+    "west": 31.252,
+    "east": 31.27
+  },
+  "muizz": {
+    "ways": [
+      1296528790,
+      1296528789,
+      28831600
+    ],
+    "class": "path",
+    "width": 6,
+    "note": "Al-Muizz Street from the Al-Azhar carriageway south to Bab Zuweila: three pedestrian ways of OSM that join end to end. OSM gives no width; 6 m is the drawn width.",
+    "gate": "w775853319",
+    "rideFrom": 45
+  },
+  "kill": {
+    "minMetres": 12,
+    "note": "A traced footprint of the game's old buildings is removed when the mapped centreline of the street runs inside it for at least this many metres. Landmark stand-ins are never removed."
+  },
+  "wrongNames": [
+    {
+      "way": 706331861,
+      "name": "Al Moez Ldin Allah Street",
+      "why": "OSM calls this short lane (30.0472 N 31.2578 E to 30.0454 N 31.2572 E) Al-Muizz Street, but it lies about 200 m west of the street and runs parallel to it. The name is dropped here until OSM has the lane's own name."
+    }
+  ],
+  "places": {
+    "kinds": [
+      "bakery",
+      "pastry",
+      "confectionery",
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "mosque",
+      "koshary"
+    ],
+    "kosharyAround": {
+      "south": 30.025,
+      "north": 30.065,
+      "west": 31.235,
+      "east": 31.285
+    }
+  },
+  "gaps": [
+    {
+      "title": "Al Azhr Street and Gawhar Al Qa'ed Street are the same road mapped twice at the Al-Muizz crossing",
+      "ways": [
+        "w897964300",
+        "w24748900"
+      ],
+      "text": "From the Al-Azhar bridge ramp to the crossing with Al-Muizz Street (120 m), the eastbound carriageway is mapped as two overlapping ways: `w897964300` (Al Azhr Street) and the first segment of `w24748900` (Gawhar Al Qa'ed Street). East of the crossing both carriageways (`w24748900`, `w705125322`) are Gawhar Al Qa'ed, so the game names the crossing Gawhar Al Qa'ed too. If the road is Al-Azhar Street there on the ground, rename or merge the ways in OSM; this map follows OSM."
+    },
+    {
+      "title": "An Al-Muizz name on a lane that is not Al-Muizz Street",
+      "ways": [
+        "w706331861"
+      ],
+      "text": "Tagged `name=شارع المعز لدين الله`, but it is a short lane 200 m west of the street (see corrections/old-city.json). Give it its own name or remove the tag."
+    },
+    {
+      "title": "Al-Muizz Street south of Al-Azhar has no width, surface or lit tags",
+      "ways": [
+        "w1296528790",
+        "w1296528789",
+        "w28831600"
+      ],
+      "text": "Three pedestrian ways with no `width`, `surface` or `lit`. The game draws it 6 m wide on setts; a surveyed `width` and `surface=paving_stones` or `sett` would replace the guess."
+    },
+    {
+      "title": "Bakeries near Bab Zuweila are unnamed",
+      "ways": [
+        "n4483440400",
+        "n4483440399"
+      ],
+      "text": "OSM has two bakeries near Bab Zuweila and Al-Azhar (`n4483440400`, 260 m from the gate; `n4483440399`, 300 m) and both have no name. Add `name` and `name:ar` from a visit."
+    },
+    {
+      "title": "No koshary shop is mapped within 1 km of Bab Zuweila or Al-Azhar",
+      "ways": [],
+      "text": "The nearest ones in OSM are `w98244300` (Reda Macaroni, 2 km west, `cuisine=koshary`), `n6554665286` (Koshary Goha) and `n7245672388` (Koshary El Moemen) near Ataba, 2 km north-west. Shops in the old city that sell koshary are not tagged `cuisine=koshary`; add the tag where you know one."
+    }
+  ]
+}

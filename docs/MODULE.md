@@ -73,10 +73,12 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 ## Streets and places
 
 - `streetsNear(x, z, r)` → `[{pts, width, cls, name?, nameAr?, oneway?}]`. `pts` is a `Float32Array` of x, z pairs. `cls` is `'path'`, `'street'`, `'avenue'` or `'highway'`.
-- `streetAt(x, z)` → `{name, nameAr, district, districtAr}`. The map has no district borders: `district` is the nearest of a short list of well-known districts, or `''`.
-- `placesNear(x, z, r)` → the named shops and cafes of the map `[{id, kind, name, nameAr, x, y, z}]`. Ids are stable.
+- `streetAt(x, z)` → `{name, nameAr, district, districtAr}`. The map has no district borders: `district` is the nearest of a short list of well-known districts, or `''`. Names are OSM's. At the Al-Azhar and Al-Muizz crossing OSM names both carriageways Gawhar Al Qa'ed, so that is what `streetAt` returns there (the Al-Azhar way ends at the crossing; see the OSM gaps). The Al-Azhar tunnel lines no longer give their name to the street above them, and a lane west of Al-Muizz that OSM tags with Al-Muizz's name has no name here.
+- `placesNear(x, z, r)` → the named places of the map `[{id, kind, name, nameAr, x, y, z, cuisine?, osm?}]`. Ids are stable. Around the old city (Al-Azhar, Al-Muizz, Bab Zuweila) the list also holds real OpenStreetMap places: `kind` is `'bakery'`, `'pastry'`, `'confectionery'`, `'restaurant'`, `'fast_food'`, `'cafe'`, `'mosque'` or `'koshary'`, `osm` is the element (`'n123'` node, `'w123'` way) and `cuisine` is OSM's `cuisine` tag when it has one. Nothing is invented: OSM has only two bakeries there and both have no name (`name` is `''`), and no koshary shop within 1 km (the nearest are about 1.7 km away). Both are listed in `builder/docs/osm-gaps.md`. Where a sign of the game's own marks the same place (within 12 m, same name) the OSM kind, cuisine and ref are put on that place.
 - `isQuiet(x, z)`: true in mosque courts and prayer areas.
-- `city.landmarks` → `[{id, name, nameAr, x, y, z, facing}]`. `facing` is the heading that looks at the landmark from the place the game starts a ride.
+- Al-Muizz Street south of Al-Azhar to Bab Zuweila is in `streetsNear` (class `'path'`, 6 m wide, `streetAt` names it) and drawn on the pedestrian paving. The two building footprints that stood on it were taken out (like `removeBuilding`, so `onSolidsRemoved` does not fire for them: they never existed for the module's questions). The data comes from `site/oldcity.json`, made by `node tools/old-city.mjs` from OSM at the pinned date (`--check` tells whether the file is current); the hand parts are in `builder/corrections/old-city.json`.
+- `kerbAt(x, z)` → the kerb height in metres under that point, `0` when none. It is `city.kerbHeight` (0.15 m) on the 2.4 m of pavement beside the roadway of a street, avenue or highway, and `0` on the roadway, on paths and plazas, on bridge decks, in water and inside buildings. The street data holds no kerb outlines, so this is worked out from the street list and kerbs are not drawn as geometry. A host that wants to step a character up or down uses the value as the height of the step.
+- `city.landmarks` → `[{id, name, nameAr, x, y, z, facing}]`. `facing` is the heading that looks at the landmark from the place the game starts a ride. Bab Zuweila (`id: 'bab-zuweila'`, باب زويلة, from OSM way `w775853319`) is one of them; its mosques are `kind: 'mosque'` in `placesNear`.
 - `city.origin` → `{lat, lon}` of the world's (0, 0).
 
 ## Light
@@ -106,6 +108,10 @@ clear.remove();
 
 // a character of the page, drawn as one of the city's own people (same bodies, clothes, walk and standing)
 const me = city.addPerson({x, z, heading: 0, look: 'woman'});   // look: 'man' | 'woman' | 'kid' (default: any)
+// height (metres, default: the model's own) and pose: 'stand' (default), 'sit', 'wave' or 'carry' (a tray with tea glasses)
+const waiter = city.addPerson({x, z, look: 'man', height: 1.8, pose: 'carry'});
+waiter.pose('wave');                             // change it later; 'sit' sits on a seat of 0.45 m unless you give another (seat: 0.45 in addPerson, or waiter.pose('sit', 0.45)); under 0.2 m they sit on the ground
+waiter.height(1.65);
 me.move(x, z);                                   // put them there; they walk (play the walking pose) when you move them, and face the way they go
 me.move(x, z, heading);                          // or face a heading
 me.face(heading);
@@ -115,9 +121,10 @@ me.remove();
 const {people, cars} = city.react(x, z, 40, 'horn');
 ```
 
+- Poses are baked from the licensed Rocketbox clips of the city's own people (see CREDITS.md); no new asset. `'sit'` is the sitting clip, `'wave'` the idle clip with the right arm raised and the forearm swaying, `'carry'` the idle (or, moving, the slow walk) with both arms forward holding a brass tray with two tea glasses. An unknown pose throws before anything is taken. `height` scales the person; sitting people rest on the seat height you give.
 - `keepClear` also makes sure nothing of the city's walks into a person added with `addPerson`: they are solid to the traffic, and the crowd walks round them. Parked cars stay where they are. Circles do not stop your own objects or the motorcycle.
 - `addPerson`: at most 12 at a time (it throws when none is left). They appear once the people have loaded (a moment after `loadCity` resolves), and are seen as far as the crowd is drawn (130 to 230 m). `heading` points along `(sin a, cos a)` in x, z.
-- `react(x, z, radius, kind)` returns how many people and cars answered. `'horn'` (default): people who stand look towards it, people within half the radius step aside, drivers in the radius brake for a moment and some honk back. `'bell'`: people look, nobody moves, drivers carry on. `'scare'`: everyone in range steps away quickly and drivers brake. People who sit, play ball or are crossing the road are left alone. The honk-back is a sound, so it is heard only when the city's sound is on (`sound: true`, see below); with `sound: false` the drivers still brake.
+- `react(x, z, radius, kind)` returns how many people and cars answered. `'horn'` (default): people who stand look towards it, people within half the radius step aside, drivers in the radius brake for a moment and some honk back. `'bell'`: people look, nobody moves, drivers carry on. `'scare'`: everyone in range steps away quickly and drivers brake. People who sit, play ball or are crossing the road are left alone. The honk-back is a sound, so it is heard only when the city's sound is on (`sound: true`, see below); with `sound: false` the drivers still brake and still honk back, as the `'honk'` event (below).
 
 ## Markers
 
@@ -133,6 +140,8 @@ A soft glow that breathes. It is one flat square that turns to the camera, with 
 `city.on(name, fn)` (and the `on` option) returns an unsubscribe function.
 
 - `'athan'`: `fn({playing, prayer})`. `playing: true` when the city's clock (`setTime`) passes the time of a prayer (`prayer` is `'dhuhr'`, `'asr'`, `'maghrib'` or `'isha'`), `playing: false` when the call is over: after its length (206 s of real time), or when the clock moves more than an hour on. Use it to turn down your own radio or music. It works with `sound: false` too, and then there is no audio from the city at all, only the event. Dawn is left out, as in the game, because there is no dawn recording yet. A jump of the clock over a prayer by more than three quarters of an hour does not count. `city.dispose()` ends a call that is playing.
+
+- `'honk'`: `fn({x, z})`. A driver answers a `react('horn')` (see above) from that place. It fires with `sound: false` too; with sound on, the horn is also heard.
 
 ```js
 city.on('athan', ({playing}) => radio.volume = playing ? 0.15 : 1);
@@ -178,11 +187,16 @@ The fork's own game uses it.
 | `credits.js` | `city.credits` |
 | `marker.js`, `athan.js` | `city.marker`, and the `'athan'` event |
 | `base.js` | the folder data files are loaded from |
+| `oldcity.js`, `oldcity.json` | the old city's added street, footprints taken out, places and Bab Zuweila (`tools/old-city.mjs` makes the json) |
 | `device.js`, `places.js` | device checks, and the named places and their coordinates |
 | `moto-module.js` | `createMoto` |
 | `app.js`, `index.html` | the game on top: bike, kite, free camera, menus, controls, sound, save |
 
 `city.core` is the escape hatch the game uses (the scene, the life system, the lists of buildings). It is not part of the interface and can change.
+
+## Taking a building away
+
+`city.removeBuilding(id)` or `city.removeBuilding(x, z)` removes one building (by its number in the building list, or the one at that point; a solid from `solidsNear` is accepted too) and returns its solid, or `null` when nothing is there. It wraps `core.removeB`, so `onSolidsRemoved` fires with that solid.
 
 ## Not provided yet
 
@@ -195,7 +209,7 @@ The fork's own game uses it.
 
 Each of these needs a bit of work in the city first:
 
-- `kerbAt(x, z)` and `deckAt(x, z)`: the bridge code knows decks and kerbs; they need a small public read of its cells.
+- `deckAt(x, z)`: the bridge code knows decks; it needs a small public read of its cells. Drawn kerbs (geometry) need kerb outlines in the street data. (`kerbAt` is done.)
 - `life.density(v)`: how many people and cars there are. (`near`, `keepClear`, `react` and `addPerson` are done; see "People and traffic for a host game".)
 - `signFor(id, {ar, en})`: street and shop signs are drawn from one texture atlas; a sign for a new place needs an entry in it.
 - `sound.duck(amount)`: a short fade of the city's sound that comes back by itself (`setVolume` and `mute` do the rest). The `'athan'` event is done.

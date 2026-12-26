@@ -3,6 +3,8 @@
 
 import fs from "node:fs"
 
+const oldCityFile = new URL("../corrections/old-city.json", import.meta.url)
+
 const link = ref => `[${ref}](https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[ref[0]]}/${ref.slice(1)})`
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "–")
 
@@ -57,6 +59,7 @@ export function writeGaps(file, map, g) {
         ...g.forecourt.slice(0, 40).map(r => `| ${link(r.osm)} | ${r.id ?? ""} |`))
     if (g.slips.length) lines.push("", "## Tagging slips", "", "`min_height` at or above `height` (the map reads the height as the part's own):", "", ...g.slips.map(r => `- ${link(r)}`))
     if (g.landmarks.length) lines.push("", "## Landmarks not found by name", "", ...g.landmarks.map(l => `- ${l.name}`))
+    oldCity(lines)
     fs.mkdirSync(new URL(".", `file://${file}`).pathname, { recursive: true })
     fs.writeFileSync(file, lines.join("\n") + "\n")
 }
@@ -111,4 +114,13 @@ function streetLevel(lines, map, g) {
     lines.push("", "### Places without names", "",
         `${unnamed.length} of ${map.pois.length} mapped places (${[...new Set(unnamed.map(p => p.kind))].slice(0, 6).join(", ")}, ...) have no name, and ${noAr.length} more have no Arabic name (\`name:ar\`). A few metro stations without an English name: ` +
             (map.pois.filter(p => p.kind === "metro" && !p.name).map(p => link(p.osm)).join(", ") || "none") + ".")
+}
+
+// The old city around Al-Azhar and Bab Zuweila (corrections/old-city.json lists what OSM gets wrong there).
+export function oldCity(lines) {
+    if (!fs.existsSync(oldCityFile)) return
+    const gaps = JSON.parse(fs.readFileSync(oldCityFile, "utf8")).gaps ?? []
+    if (!gaps.length) return
+    lines.push("", "## The old city: Al-Azhar, Al-Muizz and Bab Zuweila", "")
+    for (const x of gaps) lines.push(`- **${x.title}.** ${x.text}${x.ways?.length ? ` (${x.ways.map(link).join(", ")})` : ""}`)
 }

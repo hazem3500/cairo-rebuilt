@@ -20,7 +20,8 @@
 20	| `ground.json` | Plateaus: a ring from OSM inside which the ground is one level, with a skirt that blends back to the DEM (the Citadel's rock spur). |
 21	| `landmarks.json` | The named places the map points at, and the extras some of them need (the Cairo Tower's shaft). |
 | `forecourts.json` | Open ground and landmark aprons where no building should stand: hand rings in latitude and longitude. The build drops OSM and Open Buildings footprints whose centre lies inside; the Downtown game export carries the same rings. |
-22	| `districts.json` | Each district: its border (OSM neighbourhood polygons by way id, or a hand-drawn ring), its era and what its buildings look like (wall palette, roof colour, material, roof shapes), the height range used only where a height is guessed, and how fully its street frontage is filled. See below. |
+22	| `old-city.json` | The old city around Al-Azhar and Bab Zuweila: Al-Muizz Street south of Al-Azhar (OSM way ids), how much of a footprint on it counts as blocking, the lane that carries the wrong name, the kinds of places to take from OSM, and the OSM gaps listed in `docs/osm-gaps.md`. Read by `tools/old-city.mjs`, which writes the game's `site/oldcity.json`. |
+| `districts.json` | Each district: its border (OSM neighbourhood polygons by way id, or a hand-drawn ring), its era and what its buildings look like (wall palette, roof colour, material, roof shapes), the height range used only where a height is guessed, and how fully its street frontage is filled. See below. |
 23	
 24	Find an element's id by clicking it on https://www.openstreetmap.org (the "Query features" tool), or read it from the
 25	`osm` field of a building in the built tiles.
