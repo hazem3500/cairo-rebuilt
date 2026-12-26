@@ -2,7 +2,7 @@
 import {fetch} from './base.js';
 // bag piles, kerbs and posters. Nothing here moves: it is worked out once per street and per building, cached, and
 // refilled from life.js's detail(). Solid pieces are kept in a small grid that people, cats and the motorcycle test.
-import {split,rg,ri} from './lod.js';
+import {split,rg,ri,DEV} from './lod.js';
 import {hi,floors,isShop} from './facade.js';
 import {trashAt} from './open.js';
 import {KIND,vendorModels,tagMaterial,initVendors} from './vendors.js';
@@ -272,7 +272,7 @@ const hit=(x,y,m,z)=>{const i=Math.floor((x-ox)/2),j=Math.floor((y-oy)/2);if(i<0
 const vend=initVendors(w,X,{it,quarter,quiet,home,hit,pools}),NIL={far:1,L:[]};
 const fill=(x,y,R,{list,es,parked,posts})=>{if(nBL!==BL.length||SC.size>6000||HC.size>9000){nBL=BL.length;SC.clear();HC.clear()}
  SG.clear();OC.fill(0);ox=x-ON;oy=y-ON;for(const k in pools)pools[k].L.length=0;
- const near=posts.filter(p=>Math.abs(p[0]-x)<R&&Math.abs(p[1]-y)<R),put=o=>{if(w.plateau?.inside(o.x,o.y)||w.tahrir?.bare?.(o.x,o.y))return;const p=pools[o.k]||NIL,r0=R*p.far,vx=o.x-x,vy=o.y-y,d2=vx*vx+vy*vy;if(d2>r0*r0)return;if(w.bridges.low(o.x,o.y))return;
+ const near=posts.filter(p=>Math.abs(p[0]-x)<R&&Math.abs(p[1]-y)<R),put=o=>{if(w.plateau?.inside(o.x,o.y)||w.tahrir?.bare?.(o.x,o.y))return;const p=pools[o.k]||NIL,r0=R*p.far*DEV.lod,vx=o.x-x,vy=o.y-y,d2=vx*vx+vy*vy;if(d2>r0*r0)return;if(w.bridges.low(o.x,o.y))return;
   if(o.hl){const r=Math.hypot(o.hl,o.hw);for(const q of near){const dx=q[0]-o.x,dy=q[1]-o.y;if(Math.abs(dx)<r+.3&&Math.abs(dy)<r+.3&&Math.abs(dx*o.ux+dy*o.uy)<o.hl+q[2]+.1&&Math.abs(dx*o.uy-dy*o.ux)<o.hw+q[2]+.1)return}
    for(const c of parked){const dx=c.px-o.x,dy=c.py-o.y;if(Math.abs(dx)<4&&Math.abs(dy)<4&&Math.abs(dx*Math.sin(c.a)-dy*Math.cos(c.a))<(c.hl||2.25)+r*.8&&Math.abs(dx*Math.cos(c.a)+dy*Math.sin(c.a))<(c.hw||.92)+o.hw)return}if(o.k!=='umb'&&o.k!=='pole'&&hit(o.x,o.y,o.hw*.8))return}
   o.d=Math.sqrt(d2);if(p!==NIL)p.L.push(o);if(o.hl)solid(o);return true};
@@ -282,7 +282,7 @@ const fill=(x,y,R,{list,es,parked,posts})=>{if(nBL!==BL.length||SC.size>6000||HC
  // whoever was already standing where something solid has just come into range, far off, steps to its nearest open side
  const aside=(q,a,b,z)=>{const o=q[a]<9e5&&hit(q[a],q[b],.28,z);if(!o)return;const dx=q[a]-o.x,dy=q[b]-o.y,l=dx*o.uy-dy*o.ux,f=dx*o.ux+dy*o.uy,g=l<0?-1:1,h=f<0?-1:1;for(const [s,t]of[[g,0],[-g,0],[0,h],[0,-h]]){const e=s?s*(o.hw+.34)-l:0,i=t?t*(o.hl+.34)-f:0,X=q[a]+o.uy*e+o.ux*i,Y=q[b]-o.ux*e+o.uy*i;if(inBuilding(X,Y)<0&&!hit(X,Y,.28,z)){q[a]=X;q[b]=Y;return}}};
  for(const q of X.P)if(q.e>=0)aside(q,'px','py',q.z);for(const q of X.cats)aside(q,'x','y');
- for(const k in pools){const {o,A,n,far,L}=pools[k];let rf=Math.min(R*far*.78,pools[k].cap||1e9);
+ for(const k in pools){const {o,A,n,far,L}=pools[k];let rf=Math.min(R*far*.78*DEV.lod,pools[k].cap||1e9);
   // more than the budget holds: keep the nearest, and let the edge fade in closer so nothing pops
   if(L.length>n){HB.fill(0);const u=128/R;for(const q of L)HB[Math.min(127,q.d*u|0)]++;let j=0,t=0;while(j<128&&t+HB[j]<=n)t+=HB[j++];const lim=j/u;rf=Math.max(12,Math.min(rf,lim-R*.2));let c=0;for(const q of L)if(Math.min(127,q.d*u|0)<j)L[c++]=q;L.length=c}
   const c=L.length,m=o.instanceMatrix.array,u=A.iM.array;for(let i=0;i<c;i++){const q=L[i],j=i*16,v=i*4;if(q.M)m.set(q.M,j);else{const wr=k==='wire',cs=wr?1:Math.cos(q.a),sn=wr?0:Math.sin(q.a),s=q.s,a=s[0]||s,b=s[1]||s,d=s[2]||s;m[j]=cs*a;m[j+1]=0;m[j+2]=-sn*a;m[j+3]=0;m[j+4]=0;m[j+5]=b;m[j+6]=0;m[j+7]=0;m[j+8]=sn*d;m[j+9]=0;m[j+10]=cs*d;m[j+11]=0;m[j+12]=wr?0:q.x;m[j+13]=wr?0:q.z;m[j+14]=wr?0:-q.y;m[j+15]=1}

@@ -7,8 +7,8 @@
 import {DEV} from './lod.js';
 export const PRESETS={
  full:{drawDistance:1,lodBias:1,shadows:'full',crowd:1,defer:false},
- laptop:{drawDistance:.62,lodBias:.6,shadows:'near',crowd:.6,defer:true},
- phone:{drawDistance:.5,lodBias:.5,shadows:'near',crowd:.45,defer:true}
+ laptop:{drawDistance:.5,lodBias:.35,shadows:'near',crowd:.35,defer:true},
+ phone:{drawDistance:.4,lodBias:.25,shadows:'near',crowd:.25,defer:true}
 };
 export const NAMES=Object.keys(PRESETS);
 // the name when none is given: touch screens with low streaming get the phone detail, everything else the full one
