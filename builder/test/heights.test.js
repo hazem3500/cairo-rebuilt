@@ -62,7 +62,7 @@ built("the tiles: open-buildings heights are only where the raster saw a buildin
     assert.ok(raised.filter(b => !(b.flags & 4)).every(b => (b.height * 2) % 1 === 0 && b.height >= 2.5 && b.height < SATURATED), "half metres, from 2.5 m, short of the cap")
     assert.ok(all.filter(b => b.outline === "filler").every(b => b.heightFrom === "guessed"))
     const s = m.stats.height
-    assert.equal(s["osm-height"] + s["osm-levels"] + s["by-hand"], 908, "mapped and hand heights are untouched (the 908 buildings docs/height-check.md counts; 859 before Giza was added)")
+    assert.equal(s["osm-height"] + s["osm-levels"] + s["by-hand"], 903, "mapped and hand heights are untouched (the 903 buildings docs/height-check.md counts: 908 minus 5 inside the landmark forecourts; 859 before Giza was added)")
 })
 
 built("our own error is published with its sample size", () => {
