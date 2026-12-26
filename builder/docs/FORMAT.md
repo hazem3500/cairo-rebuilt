@@ -1,6 +1,6 @@
 # The cairo-map format (version 1.5)
 
-Everything lives in `data/`:
+The builder writes it to `builder/out/data/` (or `$CAIRO_MAP_OUT`):
 
 | File | What it holds |
 | --- | --- |
@@ -11,7 +11,7 @@ Everything lives in `data/`:
 | `tiles/<col>_<row>.bin` | Everything else, cut into 1 km squares: buildings, streets, parks and squares, poles, and (1.4) street details, places, entrances and marks |
 | `stats.json` | How many buildings have real outlines and real heights (also in the manifest) |
 
-`loader/format.js` reads and writes it with no dependencies (`decodeTile(bytes)`), in browsers and in Node. If you'd
+`format/format.js` reads and writes it with no dependencies (`decodeTile(bytes)`), in browsers and in Node. If you'd
 rather have GeoJSON, `npm run geojson` writes `out/cairo-map.geojson` in longitude and latitude.
 
 ## Tile ids, versions and checksums
@@ -69,7 +69,7 @@ used to invent along bridge decks is kept only where no mapped lamp stands withi
 one entry per such building: `i` its index among the tile's buildings, `wall` and `roof` the colour as 0xRRGGBB (as a JSON
 number) or -1 for none, `material` an index into `Material` (0 none, 1 brick, 2 stone, 3 concrete, 4 plaster, 5 glass,
 6 wood, 7 metal) from `building:material`. Buildings not listed have no paint, and readers that do not know the key
-ignore it. `decodeTile` gives such a building `paint: { wall, roof, material }`; the loader prefers it to the district palette.
+ignore it. `decodeTile` gives such a building `paint: { wall, roof, material }`; a reader prefers it to the district palette.
 
 Names are indexes into `strings` (`0xffff` means none). An OSM reference is a type byte (0 none, 1 node, 2 way,
 3 relation) and the id as a float64, shown as `n123`, `w123` or `r123`.
@@ -144,9 +144,9 @@ Node (i, j) lies at x = x0 + i * cell, z = z0 + j * cell. Between nodes the grou
 around it; outside the grid it is the nearest edge. Heights are metres above the street at the origin, so Tahrir
 Square is 0, the Nile is about 7 m below it and the Citadel about 60 m above. `waterLevel` is the Nile's surface and
 `bankLevel` the typical height of its banks, used to hold a bridge deck at bank level where it crosses the river.
-`loader/ground.js` reads it and samples it (`Ground.sample(x, z)`), with no dependencies.
+`format/ground.js` reads it and samples it (`Ground.sample(x, z)`), with no dependencies.
 
-How a reader uses it (the bundled loader does exactly this): a building's walls start at the lowest ground under its
+How a reader uses it (the first reader, a small three.js loader, did exactly this): a building's walls start at the lowest ground under its
 outline and its roof stands `height` above the highest; streets, rail, areas and bridge decks lie on the ground at
 their own offsets (a deck at the higher of the ground and `bankLevel`); poles stand on it; the Nile's polygons (water
 areas with no OSM id) lie flat at `waterLevel`, and any other water at the top of the ground around it.
@@ -172,7 +172,7 @@ The map need not be one rectangle (1.5). `manifest.parts` lists the rectangles i
 `{ id, name, rect: { x0, z0, x1, z1 } }` in map metres; `manifest.rect` is still the one box that holds them all, and `manifest.tiles`
 still lists exactly the tiles that exist (a tile id is `<col>_<row>` as before, and a gap in the map is just ids that are not listed).
 The first Giza block, west of the original map, is the second part: a 7.0 by 5.4 km block from Giza Square to the plateau, joined
-to the first along a 2 km edge, where Haram Street crosses. The loader treats a tile like any other; what is different is the ground.
+to the first along a 2 km edge, where Haram Street crosses. A reader treats a tile like any other; what is different is the ground.
 
 - **`ground.bin` is the first part's ground only**, exactly as in 1.1 to 1.4, so the first view loads what it always did and a reader
   that knows nothing about parts draws every tile, the second part's too, on the nearest edge of that grid (flat, as in 1.0).
@@ -180,13 +180,13 @@ to the first along a 2 km edge, where Haram Street crosses. The loader treats a 
   the ground's own extent: the part and some bare ground beyond its outer edges (5 km of desert west and south of Giza, so the
   plateau does not end in a cliff). It is the same file format as `ground.bin`, cut from the same grid with the same 15 m lattice, so
   where two files overlap their numbers are equal and the seam cannot show.
-- **How a reader loads it** (the bundled loader does exactly this): when the camera is within reach of a part's `rect`, fetch its ground file
+- **How a reader loads it** (the first reader, a small three.js loader, did exactly this): when the camera is within reach of a part's `rect`, fetch its ground file
   once, add its mesh, and `Ground.attach()` it so `sample(x, z)` reads the file that covers the point (the first one that holds it, else the
   nearest). A tile that lies in the part waits for the file before it is built. `manifest.models[i].part` names a model that belongs to a
   part: it is loaded with it, not at the start.
 - **The far landmark and the model that replaces it.** The pyramids are a model on real ground (`models/giza/parts.json`, `part: "giza"`)
   once the part is loaded, and the far landmark of the same place (`manifest.far[i].replacedBy` is the model's id) stays on the horizon
-  until the tiles near it could be loaded; the loader swaps them by the camera's distance and fades the model into the sky the same
+  until the tiles near it could be loaded; a reader swaps them by the camera's distance and fades the model into the sky the same
   way, so the swap does not show.
 - **Levelled patches.** Where the real thing stands on levelled rock (each pyramid, the Sphinx's terrace), `corrections/ground.json` levels
   the ground under it like the Citadel's plateau, and the model rests on it.
@@ -194,7 +194,7 @@ to the first along a 2 km edge, where Haram Street crosses. The loader treats a 
 ## Models
 
 Hand-built landmarks are not tiles. `manifest.models` lists them, each as a small JSON file under `models/` that the
-loader turns into three.js meshes with no other library (`loader/model.js`, which uses `loader/model-geometry.js`, a
+reader turns into three.js meshes with no other library (the first reader's `model.js` did, using `format/model-geometry.js`, a
 pure module that also runs in Node for the checks).
 
 ```
@@ -202,7 +202,7 @@ pure module that also runs in Node for the checks).
 ```
 
 `x`, `z` are map metres of the model's origin, which stands on the ground there. `heading` is the compass bearing of
-the model's +z axis (the Citadel's is the qibla, 132 degrees), so the loader rotates it by `180 - heading` degrees
+the model's +z axis (the Citadel's is the qibla, 132 degrees), so a reader rotates it by `180 - heading` degrees
 about the vertical. `replaces` lists the OSM elements the model stands in for: the build drops them from the tiles
 (`corrections/models.json` names them, no ids live in code), so nothing is drawn twice. A reader that ignores
 `manifest.models` still shows a valid map, only with the OSM shapes missing at that place.
@@ -237,7 +237,7 @@ in its own file, apart from the Copernicus ground. Sources and credits for each 
 ## Far landmarks
 
 Some landmarks are far outside the tiles. The Giza pyramids are 12 km from Tahrir and now have tiles of their own (a part of the map, above), but the far landmark is still what shows on the horizon until those tiles are near.
-`manifest.far` lists them, each a parts file like any model (above), and the loader shows them without any tile or
+`manifest.far` lists them, each a parts file like any model (above), and a reader shows them without any tile or
 ground layer there:
 
 ```
@@ -255,7 +255,7 @@ ground layer there:
   blends toward the sky colour by `max * (1 - exp(-distance / range))` (distance from the camera, in metres), the same
   for the landmark, its rock and the floor (the floor's `max` is 1, so it melts into the sky at the horizon; a
   landmark's is lower, so it stays readable). Pass the sky colour as `CairoMap.load(url, { haze })` (default
-  `0xe9d9bd`, the demo's), and set the camera's `far` to 100 km or more so the floor reaches the horizon.
+  `0xe9d9bd`), and set the camera's `far` to 100 km or more so the floor reaches the horizon.
 - **The check** is the same as for models, on flat ground, with its own triangle budget: the build stops if a far
   landmark fails it. `CairoMap.load(url, { far: false })` skips them. A reader that ignores `manifest.far` shows a
   valid map, only without the pyramids.
@@ -284,6 +284,5 @@ unchanged, so an older reader still reads every tile (its district colours come 
 district for everything outside the others). The borders themselves are in `corrections/districts.json`, not in the
 tiles. `walls` is the wall palette (a building takes one of them by its position), `roof` the roof colour, `height` the
 range used where a height is only guessed. `sources` are the freely licensed pages the description was read from. The
-loader colours a building by, in order: OSM's `building:colour`, OSM's `building:material`, its use (a mosque, a
-museum), the district's `walls`. `CairoMap.load(url, { colourByDistrict: true })` instead paints each district one flat
-colour (`city.districtColours()` for a legend); the demo's "Show districts" checkbox does this.
+reader colours a building by, in order: OSM's `building:colour`, OSM's `building:material`, its use (a mosque, a
+museum), the district's `walls`. A reader can also paint each district one flat colour.

@@ -15,7 +15,7 @@ same way, so it ends up measured and recognisable rather than eyeballed.
    other, things floating or sinking, triangle count.
 6. **One object alone until it's right, then place it.** Test motion on tiny frames (about 384 px wide) and
    re-render only the crop you changed. Finished generic assets (rocks, sand, props) may come from
-   [Poly Haven](https://polyhaven.com) (CC0), credited in `data/LICENSE.md`.
+   [Poly Haven](https://polyhaven.com) (CC0), credited in `LICENSE-DATA.md`.
 7. **If it looks like plastic:** vary the roughness, add bevels, light it with more than one light.
 
 Never model from Google Maps, Google Earth, Street View or 3D Tiles imagery.

@@ -2,7 +2,7 @@
 
 Hand fixes that survive every rebuild. The pipeline reads OpenStreetMap first, then applies these files on top, so a
 correction here wins over both OSM and the pipeline's guesses. Everything here is part of the map's database and is
-shared under the ODbL 1.0 like the rest of it (see [`../data/LICENSE.md`](../data/LICENSE.md)).
+shared under the ODbL 1.0 like the rest of it (see [`../LICENSE-DATA.md`](../data/LICENSE.md)).
 
 **Best of all, fix OpenStreetMap itself** when the real world is what's wrong (a missing building, a wrong name, a
 missing `height` or `building:levels`): everyone benefits, and the next rebuild picks it up. Use these files for what
@@ -21,10 +21,10 @@ whole map unusable for everyone.
 | `landmarks.json` | The named places the map points at, and the extras some of them need (the Cairo Tower's shaft). |
 | `districts.json` | Each district: its border (OSM neighbourhood polygons by way id, or a hand-drawn ring), its era and what its buildings look like (wall palette, roof colour, material, roof shapes), the height range used only where a height is guessed, and how fully its street frontage is filled. See below. |
 
-Find an element's id by clicking it on https://www.openstreetmap.org (the "Query features" tool) or in the demo, which
-shows the id of the building you click.
+Find an element's id by clicking it on https://www.openstreetmap.org (the "Query features" tool), or read it from the
+`osm` field of a building in the built tiles.
 
-After editing, rebuild with `npm run build` and check the change in the demo (`npm run demo`).
+After editing, rebuild with `npm run data:build` (or `npm run build` inside `builder/`) and check it with `npm run data:test`.
 
 ## districts.json
 

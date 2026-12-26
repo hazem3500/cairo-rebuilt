@@ -10,7 +10,7 @@ against, Google Maps, Street View, Google Earth or any 3D tiles.
 | Mosque outline, domes, minarets, stepped masses (relation r446128, ways w1104471451 to w1104471470) | OpenStreetMap, pinned snapshot 2026-12-01 | ODbL 1.0, © OpenStreetMap contributors |
 | Clock tower position (node n1240978957) | OpenStreetMap | ODbL 1.0 |
 | Citadel outline (way w24908286) and curtain wall path (`barrier=city_wall`, way w1475401194, 392 points, about 3 km) | OpenStreetMap | ODbL 1.0 |
-| Ground under the Citadel | Copernicus DEM GLO-30 (see `data/LICENSE.md`), flattened to the rock spur by `corrections/ground.json` | Copernicus licence |
+| Ground under the Citadel | Copernicus DEM GLO-30 (see `LICENSE-DATA.md`), flattened to the rock spur by `corrections/ground.json` | Copernicus licence |
 | Central dome 21 m across inside and 52 m high inside; two minarets about 80 m; courtyard (sahn) 55 x 57 m; prayer hall 45 x 46 m; one central dome, four semi-domes, four corner domes; ablution fountain with a wooden roof; clock tower on the north-west wall (a gift from Louis Philippe, about 1846); alabaster and limestone; mihrab to the south-east | Wikipedia, "Mosque of Muhammad Ali" (read 2026-12-25) | text CC BY-SA 4.0 (only the published numbers and facts are used, no text copied) |
 
 Where OpenStreetMap and Wikipedia disagree on a height, the measured shape comes from OSM (hall roof about 19 m,
@@ -30,12 +30,12 @@ Alabastermoschee.jpg in the pull request.
 | M Ali mosque 135.JPG | Samir I. Sharbaty | CC BY-SA 3.0 |
 | GD-EG-Citadelle du Caire-map ENG.jpg (plan) | Néfermaât | CC BY-SA 4.0 (read for layout only, not traced) |
 
-Poly Haven is not used; the surface textures are made in code (`loader/model.js`).
+Poly Haven is not used; the surface textures are made in code by the renderer.
 
 ## Method
 
 The seven points of `docs/MODELLING.md`: parts and sizes first, grey shapes, bevels, materials, a render after every
-change and the worst thing fixed first, and the check script (`npm run check-model`) for gaps, cuts and triangles.
+change and the worst thing fixed first, and the check script (`npm run check-model` in `builder/`) for gaps, cuts and triangles.
 
 Rounds, worst thing each time: (1) plain box hall and over-tall minaret bases, so bases cut to 20 m and windows and
 portal added; (2) clock tower too dark and blocky, wall and domes too heavy, speckled texture, so lighter iron, wall

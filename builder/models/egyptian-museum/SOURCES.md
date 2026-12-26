@@ -9,7 +9,7 @@ against, Google Maps, Street View, Google Earth or any 3D tiles.
 | --- | --- | --- |
 | Museum outline and heights (ways w10873198, w1426262310, w1426262311, w1426262312: 16, 20, 20 and 30 m with an 8 m dome roof; wall colour #ff7e70) | OpenStreetMap, pinned snapshot 2026-12-01 | ODbL 1.0, © OpenStreetMap contributors |
 | Architect Marcel Dourgnon, built 1897-1902, neoclassical, two floors, pinkish-beige walls | Wikipedia, "Egyptian Museum" (read 2026-12-25) | text CC BY-SA 4.0 (only facts used, no text copied) |
-| Ground under the museum (it falls about 2.6 m from the rear to the front corner, so the model stands on one common plinth) | Copernicus DEM GLO-30 (see `data/LICENSE.md`) | Copernicus licence |
+| Ground under the museum (it falls about 2.6 m from the rear to the front corner, so the model stands on one common plinth) | Copernicus DEM GLO-30 (see `LICENSE-DATA.md`) | Copernicus licence |
 
 The wing, entrance-block and rear-block sizes and the bay counts (8 and 7 arched windows in the wings) are
 measured from the OSM outlines and the photographs below, the 21 m entrance block and the 30 m dome crown from the OSM heights.
@@ -29,7 +29,7 @@ model next to one of them.
 ## Method
 
 The seven points of `docs/MODELLING.md`: parts and sizes first, grey shapes, bevels, materials, a render after every
-change and the worst thing fixed first, and the check script (`npm run check-model`) for gaps, cuts and triangles.
+change and the worst thing fixed first, and the check script (`npm run check-model` in `builder/`) for gaps, cuts and triangles.
 Budget 60,000 triangles; the model uses about 21,900.
 
 Rounds, worst thing each time: (1) the massing, a wing too deep and the dome too small against the front photograph;
