@@ -13,7 +13,8 @@
     "data:build": "npm --prefix builder run build",
     "data:map": "npm --prefix builder run map",
     "data:test": "node --test builder/test/*.test.js",
-    "data:verify": "npm --prefix builder run verify"
+    "data:verify": "npm --prefix builder run verify",
+    "data:export": "npm --prefix builder run export"
   },
   "devDependencies": { "three": "0.170.0" }
 }

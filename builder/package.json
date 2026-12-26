@@ -15,6 +15,7 @@
     "geojson": "node pipeline/geojson.mjs",
     "check-model": "node tools/check-model.mjs --all",
     "test": "node --test test/*.test.js",
-    "verify": "node tools/verify-data.mjs"
+    "verify": "node tools/verify-data.mjs",
+    "export": "node tools/export-game.mjs"
   }
 }
