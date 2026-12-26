@@ -196,7 +196,7 @@ The fork's own game uses it.
 
 ## Taking a building away
 
-`city.removeBuilding(id)` or `city.removeBuilding(x, z)` removes one building (by its number in the building list, or the one at that point; a solid from `solidsNear` is accepted too) and returns its solid, or `null` when nothing is there. It wraps `core.removeB`, so `onSolidsRemoved` fires with that solid.
+`city.removeBuilding(id)` or `city.removeBuilding(x, z)` removes one building (by its number in the building list, or the one at that point; a solid from `solidsNear` is accepted too) and returns its solid, or `null` when nothing is there. It wraps `core.removeB`, so `onSolidsRemoved` fires with that solid. The drawn tile is rebuilt without it, and the street detail around the camera (balconies, shop boards, awnings, washing lines) is worked out again so nothing stays hanging where it stood.
 
 ## Not provided yet
 

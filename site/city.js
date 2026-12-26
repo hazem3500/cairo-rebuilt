@@ -135,9 +135,9 @@ for(let i=0;i<BL.length;i++)reg(i);
 // a solid that arrives later (the landmarks, Giza): drawn or not, it is registered, and whoever listens is told
 const addB=b=>{BL.push(b);reg(BL.length-1);if(subs.length){const s=api.solidOf(BL.length-1);for(const f of subs)try{f([s])}catch(e){console.error(e)}}};
 // buildings taken away again (tiles that unload): every question stops seeing them, the drawn tile is rebuilt without them, and onSolidsRemoved listeners get their solids
-const removeB=list=>{const t=[];for(const b of list){const o=b*4;if(box[o]>box[o+2])continue;t.push([b,Math.floor((box[o]+box[o+2])/2/TILE)+','+Math.floor((box[o+1]+box[o+3])/2/TILE)])}
+let redetail=null;const removeB=list=>{const t=[];for(const b of list){const o=b*4;if(box[o]>box[o+2])continue;t.push([b,Math.floor((box[o]+box[o+2])/2/TILE)+','+Math.floor((box[o+1]+box[o+3])/2/TILE)])}
  for(const [b,k] of t){const q=tiles.get(k);if(q){const i=q.list.indexOf(b);if(i>=0){q.list.splice(i,1);if(q.m)drop(q)}}const s=SRC[BL[b][1]];if(BL[b][5]!==9&&cnt[s]>0)cnt[s]--}
- return api.unload(t.map(q=>q[0]))};
+ const out=api.unload(t.map(q=>q[0]));redetail&&t.length&&redetail();return out};
 const inRing=(r,x,y)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!==(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const inBuilding=(x,y,not=-1)=>{const a=grid.get(gk(Math.floor(x/GRID)+2000,Math.floor(y/GRID)+2000));if(!a)return-1;for(const b of a){const o=b*4;if(b!==not&&x>box[o]&&y>box[o+1]&&x<box[o+2]&&y<box[o+3]&&inRing(BL[b][4][0],x*10,y*10)&&!BL[b][4].slice(1).some(h=>inRing(h,x*10,y*10)))return b}return-1};
 // what each wall faces: 0 a street, 1 a narrow gap or courtyard, 2 the house next door
@@ -199,7 +199,7 @@ const onLand=(x,y)=>{if(nLand!==land.length)band();x*=10;y*=10;let c=false;const
 const mons=[],onF=[],base=b=>BASE[b];
 let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS,honkBack:(x,y)=>emit('honk',{x,z:-y})};
 const LT=initLight({R,S,cam,U,world,sun});
-await breath();world.tahrir=TQ;const life=initLife(world);TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
+await breath();world.tahrir=TQ;const life=initLife(world);redetail=()=>life.refreshDetail();TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
 initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e));
 BR.start(world);BR.done=()=>{for(const e of life.dbg.E)e.bk=e.rm=undefined};onF.push(()=>BR.step(F,riding));
 wear.start(world,life);
