@@ -1,7 +1,7 @@
-// The Downtown option (site/ours.js), without graphics: our ground answers like the game's own grids, the margin hands
+// The Downtown option (site/data/ours/ours.js), without graphics: our ground answers like the game's own grids, the margin hands
 // back to theirs, the flat layers are cut fine enough to follow it, and nothing stands twice under a landmark.
 import {readFileSync} from 'node:fs';
-const {loadOurs}=await import('../site/ours.js');
+const {loadOurs}=await import('../site/data/ours/ours.js');
 const get=async f=>JSON.parse(readFileSync(new URL('../site/'+f,import.meta.url)));
 const fail=m=>{console.error('FAIL',m);process.exitCode=1};
 const O=await loadOurs(get);

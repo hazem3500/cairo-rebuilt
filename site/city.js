@@ -34,7 +34,6 @@ import {createApi} from './city-api.js';
 import {CREDITS} from './credits.js';
 import {createMarkers} from './marker.js';
 import {createAthan} from './athan.js';
-import {loadOurs} from './ours.js';
 
 const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,rest=()=>new Promise(r=>setTimeout(r)),
 // a pause long enough for the page to redraw, so a phone can be turned while the city is being built
@@ -71,8 +70,8 @@ const sky=new T.Mesh(new T.SphereGeometry(21000,32,16),new T.ShaderMaterial({sid
  }`}));sky.frustumCulled=false;sky.renderOrder=-1;S.add(sky);
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()};
 const [LY,BL,ST]=await Promise.all([get('layers.json'),get('buildings.json'),get('streets.json')]);
-// loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (ours.js)
-const OU=o.data==='ours'?await loadOurs(get).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
+// loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (data/ours/ours.js, fetched only on request)
+const OU=o.data==='ours'?await import('./data/ours/ours.js').then(m=>m.loadOurs(get)).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
 const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));
 const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L});
 const TQ=await prepTahrir({get,L,BL,ST,phone});

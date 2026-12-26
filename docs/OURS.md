@@ -19,7 +19,7 @@ loadCity({data: 'ours'})        a page that loads the city as a module
 | Landmarks | hand-built models | unchanged: where one stands, our building under it is left out, so nothing is drawn twice |
 | Streets, water, trees, lamps, people | the game's | the game's; the flat street and park layers are cut into pieces of 25 m or less inside our area and lie on our ground |
 
-How the swap works (`site/ours.js`, called from `site/city.js` before the buildings are registered):
+How the swap works (`site/data/ours/ours.js`, loaded only on request and called from `site/city.js` before the buildings are registered):
 
 - **Their buildings** inside the area our buildings cover (40 m cells, one cell of margin) are dropped, except the landmark stand-ins
   and the buildings the Harb square model re-cuts. The rest of the city is untouched.
