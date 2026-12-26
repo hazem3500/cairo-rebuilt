@@ -50,11 +50,28 @@ export async function loadOurs(get){
   for(const i of keep)if(BL[i]&&i<orig.length)push(BL[i][4][0]);
   const dead=new Set();let n=0;
   for(let i=0;i<orig.length;i++){const b=BL[i];if(b[5]===9||keep.has(i))continue;const [cx,cy]=mid(orig[i]);if(ours(cx,cy)){dead.add(i);n++}}
-  let added=0;
-  for(const b of B){const r=b[4][0],[cx,cy]=mid(r);let under=false,a=1e9,e=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);e=Math.min(e,r[i+1]);d=Math.max(d,r[i+1])}
+  let added=0,fromTheirs=0,capE=0,spikeTheirs=0,spikeCap=0;
+  const ar=r=>{let a=0;for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;a+=r[i]*r[j+1]-r[j]*r[i+1]}return Math.abs(a)/2},med=l=>{l.sort((a,b)=>a-b);return l[l.length>>1]};
+  const bx=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]};
+  // their buildings that ours replaces, with a box each, to read a matching height from
+  const th=[...dead].map(i=>{const r=orig[i];return{h:BL[i][0],r,a:ar(r),m:mid(r),bb:bx(r)}});
+  const match=(r,m,A,b4)=>{for(const t of th){if(t.bb[2]<b4[0]||t.bb[0]>b4[2]||t.bb[3]<b4[1]||t.bb[1]>b4[3])continue;
+    const q=A/t.a;if(Math.hypot(t.m[0]-m[0],t.m[1]-m[1])<60&&q>=.6&&q<=1.6)return t;
+    let k=0,n=0;for(let x=b4[0]+(b4[2]-b4[0])/12;x<b4[2];x+=(b4[2]-b4[0])/6)for(let y=b4[1]+(b4[3]-b4[1])/12;y<b4[3];y+=(b4[3]-b4[1])/6)if(inR(r,x,y)){n++;if(inR(t.r,x,y))k++}
+    if(n&&k*2>n)return t}return null};
+  // one rule for our guesses and our spikes (docs/OURS.md): the heights come from the rows as exported, before any change below
+  const info=B.map(b=>{const r=b[4][0];return{m:mid(r),a:ar(r),bb:bx(r),h:b[0],s:b[1]}});
+  const meas=info.filter(o=>'mfgt'.includes(o.s)),near=(o,d,only)=>meas.filter(n=>n!==o&&Math.hypot(n.m[0]-o.m[0],n.m[1]-o.m[1])<d&&(!only||only.includes(n.s))).map(n=>n.h);
+  const fix=B.map((b,k)=>{const o=info[k];
+   if(b[1]==='e'){const t=match(b[4][0],o.m,o.a,o.bb);if(t){fromTheirs++;return t.h}const l=near(o,600);if(l.length){const m=med(l);if(b[0]>m){capE++;return m}}return b[0]}
+   if((b[1]==='g'||b[1]==='t')&&o.a<12000){const l=near(o,400);if(l.length){const m=med(l);if(b[0]>2*m){const t=match(b[4][0],o.m,o.a,o.bb);if(t){spikeTheirs++;return t.h}spikeCap++;return m}}}
+   return b[0]});
+  for(let k=0;k<B.length;k++){const b=B[k],r=b[4][0],[cx,cy]=mid(r);if(fix[k]!==b[0])B[k]=[fix[k],...b.slice(1)];
+   const b2=B[k];
+   let under=false,a=1e9,e=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);e=Math.min(e,r[i+1]);d=Math.max(d,r[i+1])}
    for(const f of foot){if(f.c<a||f.a>c||f.d<e||f.b>d)continue;if(inR(f.r,cx,cy)||inR(r,f.m[0],f.m[1])){under=true;break}
     let k=0;for(let i=0;i<r.length;i+=2)if(inR(f.r,r[i],r[i+1]))k++;if(k*4>r.length){under=true;break}}
-   if(!under){BL.push(b);added++}}
-  return{dead,dropped:n,added,landmarks:foot.length}};
+   if(!under){BL.push(b2);added++}}
+  return{dead,dropped:n,added,landmarks:foot.length,heights:{fromTheirs,capE,spikeTheirs,spikeCap}}};
  return{wrap,refine,raw,swap,x0,y0,x1,y1,
   credits:['Downtown (with ?data=ours): buildings © OpenStreetMap contributors (ODbL 1.0) and Open Buildings by Google (CC BY 4.0 or ODbL 1.0), ground produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.']}}
