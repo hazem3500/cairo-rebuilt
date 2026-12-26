@@ -1,4 +1,5 @@
 // The motorcycle: model, physics, chase camera and engine sound. Metres; heading a points along (sin a, cos a) in x,z.
+import {fetch} from './base.js';
 import * as T from 'three';
 const inflate=async b64=>{const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
 const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,damp=(a,b,k,dt)=>b+(a-b)*Math.exp(-k*dt),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

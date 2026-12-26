@@ -1,4 +1,5 @@
 // The four bronze lions of Qasr el-Nil bridge (Henri Alfred Jacquemart, 1870s) on their granite blocks. The sculpture is ours: carved by
+import {fetch} from './base.js';
 // lion_sculpt.py, thinned and packed by lion_bake.py. Each lion with its block is one draw call; the two of an end are mirror images, heads turned to the road.
 const VH='attribute vec2 aUV,aK;varying vec2 vU;varying float vK,vA;varying vec3 vL,vO,vW;\n',VB='vU=aUV;vK=aK.x;vA=aK.y/255.;vL=position;vO=normal;vW=normalize(mat3(modelMatrix)*normal);';
 const FH='uniform sampler2D uLion;uniform vec4 uLi;varying vec2 vU;varying float vK,vA;varying vec3 vL,vO,vW;float lA=1.,lB=0.;\nfloat gc(vec2 p,out float id){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h21(i+g),h21(i+g+37.2)),r=g+o-f;float d=dot(r,r);if(d<a){b=a;a=d;id=h21(i+g+5.7);}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}\n';

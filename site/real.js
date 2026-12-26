@@ -1,4 +1,5 @@
 // Photographic surfaces, light, people, cars and trees. Loaded once; everything here is shared by the whole city.
+import {fetch} from './base.js';
 import * as T from 'three';
 import './post.js';
 import {crowdModels} from './crowd.js';

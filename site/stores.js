@@ -1,4 +1,5 @@
 // Shops, kiosks and food carts that stand near the viewer: real fronts with rooms behind them, chosen by what the sign says,
+import {fetch} from './base.js';
 // goods on the pavement, lit signs, and a few famous places at their true addresses.
 // world.stores = {emitters, spots, version}: lights for the street, and where sellers, customers and guests belong.
 import {split,rg,ri} from './lod.js';

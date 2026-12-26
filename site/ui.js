@@ -1,6 +1,6 @@
 // The interface: enamel street plates, twin dials (map and speed), sheets, opening screen.
 const $=i=>document.getElementById(i),TAU=Math.PI*2;
-export const AR={'Overview':['القاهرة','Central Cairo'],'Whole city':['القاهرة الكبرى','Whole city'],'Pyramids':['أهرامات الجيزة','Pyramids of Giza'],'Sphinx':['أبو الهول','The Sphinx'],'Citadel':['القلعة','The Citadel'],'Khan el-Khalili':['خان الخليلي','Khan el-Khalili'],'Al-Azhar':['الجامع الأزهر','Al-Azhar Mosque'],'Sultan Hassan':['مسجد السلطان حسن','Sultan Hassan'],'Ibn Tulun':['مسجد ابن طولون','Ibn Tulun Mosque'],'Al-Muizz Street':['شارع المعز','Al-Muizz Street'],'Egyptian Museum':['المتحف المصري','Egyptian Museum'],'Tahrir':['ميدان التحرير','Tahrir Square'],'Cairo Tower':['برج القاهرة','Cairo Tower'],'Nile':['كورنيش النيل','Nile Corniche'],'Grand Museum':['المتحف المصري الكبير','Grand Egyptian Museum'],'Downtown':['وسط البلد','Downtown'],'Zamalek':['الزمالك','Zamalek'],'Talaat Harb':['ميدان طلعت حرب','Talaat Harb Square']};
+import {AR} from './places.js';export {AR};
 const ORDER=['Overview','Whole city','Pyramids','Sphinx','Citadel','Khan el-Khalili','Al-Azhar','Sultan Hassan','Ibn Tulun','Al-Muizz Street','Egyptian Museum','Tahrir','Cairo Tower','Nile','Grand Museum','Downtown','Zamalek','Talaat Harb'];
 export const progress=(m,p)=>{const l=$('load');l.hidden=false;l.classList.remove('done');$('lt').textContent=m;$('lt').classList.toggle('bad',m.length>40);if(p!==undefined)window.__lp?.(.10+.86*p)};
 export function initUI({PL,G,phone,land,BL,grid,gk,GRID,world,go,startRide,startBird,stick,setQ,get}){

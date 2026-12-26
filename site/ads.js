@@ -1,4 +1,5 @@
 // Outdoor advertising: billboards on steel poles and towers beside the flyovers, rooftop frames, boards hung on bridge sides, light boxes on lamp
+import {fetch} from './base.js';
 // posts, road gantries, street panels and LED screens. Every advert is invented (ads_art.py draws them). x east, y north, z up here; metres.
 // Two instanced meshes carry everything: 'faces' (the cases with their pictures) and 'steel' (poles, lattice, ladders, walkways).
 import * as T from 'three';

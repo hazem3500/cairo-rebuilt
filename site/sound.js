@@ -1,4 +1,5 @@
 // The sound of the city: traffic, horns, crowds, vendors, birds, river, desert wind and the call to prayer.
+import {fetch} from './base.js';
 // Nothing loads or plays before the visitor's first tap. The Sound button switches all of it. Metres; x east, y north.
 const TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 // Recordings for the call. The one we have is an evening call (12 phrases). The dawn call has two more, so dawn stays silent until a dawn recording is put here.

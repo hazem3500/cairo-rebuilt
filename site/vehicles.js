@@ -1,4 +1,5 @@
 // Cairo's traffic: ten kinds of vehicle, near and far models, and who drives where.
+import {fetch} from './base.js';
 // 0 boxy 1970s-80s sedan  1 rounded 1990s-2000s sedan  2 small hatchback  3 microbus  4 tuk-tuk  5 pickup  6 city minibus  7 commuter motorcycle  8 classic scooter  9 cargo tricycle
 // Two and three wheels and the people on them are built by riders_build.py; how motorcycles pick their way is in riders.js.
 // Geometry comes from cars.json (built by cars.py), shut lines, liveries and lettering from cars.webp (cars_atlas.py).

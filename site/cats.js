@@ -1,4 +1,5 @@
 // Street cats: one modelled body with a full skeleton, nine baked movements and eight coats.
+import {fetch} from './base.js';
 // Poses are blended here, each cat's bones go to the graphics card in one small picture, and Swarm draws them all in two calls.
 import {rg,ri} from './lod.js';
 import * as T from 'three';

@@ -1,4 +1,5 @@
 // Worn ground: patched, cracked and dusty roads, tired paint, broken paving, manholes and a little litter.
+import {fetch} from './base.js';
 import {rg,ri} from './lod.js';
 import {trashAt,TRASH} from './open.js';
 // A small map around the viewer tells every ground pixel which street it belongs to, so wear follows the driving direction.

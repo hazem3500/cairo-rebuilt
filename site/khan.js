@@ -1,4 +1,5 @@
 // Khan el-Khalili: the bazaar's own shop fronts, goods, awnings, lanterns and oriels, set out on the real lanes by khan_place.py (site/khan.json).
+import {fetch} from './base.js';
 // Pictures (site/khan.webp) are our own: khan_cells.py and khan_atlas.py. Notes on the photos: refs/khan.md.
 import {split,rg,ri} from './lod.js';
 const PLAIN=0,CLOTH=1,PIC=2,METAL=3,WOOD=4,STONE=5,ROOM=6,LAMP=7,PIERCED=8,MOSAIC=9,SIGN=10,LATT=11,HUE=12,GRAIN=13,SACK=14,TUBE=15,MIRROR=16,CPIC=17,SHEET=18;

@@ -1,4 +1,5 @@
 // Street clutter near the viewer: overhead wires, poles, roof dishes and tanks, fruit carts, parked scooters, skips, bins,
+import {fetch} from './base.js';
 // bag piles, kerbs and posters. Nothing here moves: it is worked out once per street and per building, cached, and
 // refilled from life.js's detail(). Solid pieces are kept in a small grid that people, cats and the motorcycle test.
 import {split,rg,ri} from './lod.js';
