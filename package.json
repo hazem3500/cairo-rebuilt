@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "pack": "node tools/pack.mjs",
-    "test": "node test/fly.mjs && node test/api.mjs && node test/ours.mjs && node --test builder/test/*.test.js",
+    "test": "node test/detail.mjs && node test/fly.mjs && node test/api.mjs && node test/ours.mjs && node --test builder/test/*.test.js",
     "data:fetch": "npm --prefix builder run fetch",
     "data:build": "npm --prefix builder run build",
     "data:map": "npm --prefix builder run map",

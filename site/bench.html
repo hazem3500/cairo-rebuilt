@@ -99,6 +99,7 @@ const settle=async ms=>{const t=performance.now();while(performance.now()-t<ms)a
   while(performance.now()-ts<T1){const u=((performance.now()-ts)/1000*10%(2*L)),k=u<L?u/L:2-u/L,x=a[0]+(m[0]-a[0])*k,z=a[2]+(m[2]-a[2])*k,d=u<L?1:-1,hx=(m[0]-a[0])/L*d,hz=(m[2]-a[2])/L*d;
    place([x,city.groundAt(x,z)+2.4,z],[x+hx*30,city.groundAt(x,z)+2.4,z+hz*30]);await new Promise(r=>requestAnimationFrame(()=>r()));const s=city.stats();rc.push(s.camera.calls);rt.push(s.camera.triangles)}
   rec=false;out.ride={calls:med(rc),callsMax:Math.max(...rc),tris:med(rt),trisMax:Math.max(...rt),cpuMed:+med(cpu).toFixed(2),cpuP95:+p95(cpu).toFixed(2),gapMed:+med(gaps).toFixed(2),gapP95:+p95(gaps).toFixed(2),n:gaps.length}}
+ place(az.c,az.t);await settle(3500);
  out.total={bytes:sum(res()),js:sum(res().filter(r=>/\.js$/.test(r.n))),files:res().length};
  out.fog=[city.scene.fog.near,city.scene.fog.far];out.done=true})();
 window.__city=city;window.__cam=camera;window.__place=place;window.__T=T;

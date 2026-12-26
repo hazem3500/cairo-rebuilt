@@ -36,6 +36,7 @@ A page needs an import map for `three` and `three/addons/utils/BufferGeometryUti
 | `hour` | Starting time of day in hours (default 16.25). |
 | `focus` | A `Vector3` to stream around for the first picture. Default: the ground under the camera. |
 | `size` | `[width, height]` in CSS pixels. Default: the canvas size. |
+| `detail` | How much is drawn: `'full'` (default), `'laptop'`, `'phone'`, or an object `{name, drawDistance, lodBias, shadows, crowd, defer}` (see "Detail"). A touch device with `streaming: 'low'` and no `detail` gets `'phone'`. |
 | `streaming` | How fast tiles are built while you move: `'low'`, or `{radius, ms, perFrame}` (see "Streaming"). Default: as the game does it. |
 | `THREE` | Optional. Your `three` namespace. It must be the same copy the city's files import (see "One copy of three.js"); otherwise `loadCity` throws. |
 | `onProgress(label, 0..1)` | Loading text. |
@@ -56,6 +57,24 @@ The street layers and the facade group (render orders 5 to 26, up to 59 while th
 ## Streaming
 
 Tiles are built on the main thread in slices, which is where long frames come from while moving fast. `streaming` sets the slice: `ms` (time per frame, default 4), `perFrame` (most tiles built per frame, default no limit) and `radius` (metres around the camera that get detailed tiles, default 3000, 1300 on a phone). `'low'` is `{radius: 1300, ms: 2, perFrame: 1}`. `city.streaming({...})` changes it later and returns the current values; `?streaming=low` does it on the demo page. Lower values mean fewer long frames and more pop-in when you fly fast.
+
+## Detail
+
+`loadCity({detail})` and `city.setDetail(detail)` say how much of the city is drawn. The name sets a whole bundle; an object overrides single numbers (`city.setDetail({lodBias: .5})` keeps the current name).
+
+| Name | What it is for | Draw distance | Near models swap | Shadows | Crowd |
+|---|---|---|---|---|---|
+| `'full'` (default) | the game's own picture, unchanged | x1 | x1 | all four maps | x1 |
+| `'laptop'` | a laptop with shared graphics: small textures, shorter view | x.5 | x.35 | the two near maps | x.35 |
+| `'phone'` | the light city: the phone textures and counts, the shortest view | x.4 | x.25 | the two near maps | x.25 |
+
+- `drawDistance`: times the view distance. The haze moves with it, so the edge stays hidden. Tiles are also built to that distance only.
+- `lodBias`: times the distance at which near things switch to their light twin or fade out: landmark models, the light twins of shop and prop sets, street clutter. Smaller means sooner.
+- `shadows`: `'full'`, `'near'` (the two maps around the camera; farther away is lit) or `'off'`.
+- `crowd`: times the people and traffic, through the same call the game uses.
+- `defer`: start the heavy extras (people and car models, far landmarks, the lions, the harbour, cats, the road to the pyramids) only after the first picture. On for `'laptop'` and `'phone'`, off for `'full'`.
+- `'phone'` also loads the phone textures and sets `city.phone`. `'laptop'` and `'full'` keep the device's own setting. `setDetail` changes the numbers above at any time, not the textures or counts chosen at load.
+- `city.detail` is the current setting.
 
 ## Solids
 
@@ -91,7 +110,7 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 - `city.render()` draws through the post chain. `city.addToPost(object3d)` adds your object to the city's scene so it is drawn in that chain.
 - `city.resize(w?, h?)` after the canvas changes size.
 - `city.beat(now)` holds an even beat on screens with a high refresh rate. Optional.
-- `city.stats()` → `{camera: {calls, triangles}, shadow: {calls, triangles}}`. The shadow numbers are from the last picture that drew shadows.
+- `city.stats()` → `{camera: {calls, triangles, scene: {calls, triangles}, post: {calls, triangles}}, shadow: {calls, triangles, age, mean: {calls, triangles}}}`. `camera` is everything the last picture drew (the shadow maps too, when it redrew them); `scene` is the city's own pass and `post` the picture chain. `shadow.calls` and `.triangles` are from the last picture that drew shadows (they no longer read 0 in settled pictures), `age` is how many pictures ago that was, and `mean` the average per picture.
 - `city.quality` and `city.setQuality('auto' | 0 | 1 | 2)`. The auto controller works through `frame`/`render`.
 - `city.audio` → `{context, output, setVolume(v), mute(bool), volume, muted}`. `context` and `output` are an audio context of yours and a gain node connected to its speakers: connect your own sounds to `output` and duck it as you like (they are made when first asked for, so ask after a click or key press). `setVolume` and `mute` are for the city's own sound (below) and make nothing.
 - `city.near(x, z, radius)` → `{people, cars}`: who is there now. A person is `{x, y, z, heading, speed, kid}`, a car `{x, y, z, heading, speed, length, width, parked}` (moving cars first, then parked ones). Only what the city has made appear at that moment, which is within about 130 to 290 m of the camera, and not your own `addPerson` people. `heading` and `speed` are in metres and seconds, like yours.
