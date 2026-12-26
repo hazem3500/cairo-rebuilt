@@ -87,6 +87,7 @@ const settle=async ms=>{const t=performance.now();while(performance.now()-t<ms)a
 (async()=>{
  await settle(+q.get('settle')||6000);
  if(q.has('gldiag')){DIAG.on=true;DIAG.stride=1;for(let i=0;i<8;i++){place([az.c[0]+i*40,az.c[1],az.c[2]],az.t);await new Promise(r=>requestAnimationFrame(r))}DIAG.on=false;out.diag={draws:DIAG.n,issues:[...DIAG.issues].sort((a,b)=>b[1]-a[1]).slice(0,60)}}
+ if(q.has('old')){const bz=city.landmarks.find(l=>l.id==='bab-zuweila'),A0=[az.t[0],az.t[2]],dx=bz.x-A0[0],dz=bz.z-A0[1],L=Math.hypot(dx,dz),u=[dx/L,dz/L],d=+q.get('old')||25,x=A0[0]+u[0]*d,z=A0[1]+u[1]*d,g=city.groundAt(x,z)+1.7;place([x,g,z],[x+u[0]*80,g,z+u[1]*80]);await settle(+q.get('pose')||6000);out.old={x,z,L,bz:[bz.x,bz.z]};out.done=true;return}
  const street=(from,to,h=2.4)=>{const dx=to[0]-from[0],dz=to[2]-from[2];return{c:[from[0],city.groundAt(from[0],from[2])+h,from[2]],t:[to[0],city.groundAt(to[0],to[2])+h,to[2]]}};
  const poses=[['azhar-view',az.c,az.t],['muizz-view',mz.c,mz.t]];
  const a=az.t,m=mz.t,mid=[(a[0]+m[0])/2,0,(a[2]+m[2])/2];
