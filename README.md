@@ -37,7 +37,8 @@ It is plain JavaScript with [three.js](https://threejs.org), with no bundler. Un
 
 | File in `site/` | What it does |
 |---|---|
-| `app.js` | Start-up, ground, buildings, time of day, the main loop |
+| `city.js` | The city as a module: ground, buildings, time of day, streaming, the frame (see [docs/MODULE.md](docs/MODULE.md)) |
+| `app.js` | The game on top of the city: start-up, the main loop, menus, controls |
 | `moto.js`, `bird.js`, `controls.js` | The motorcycle, the kite, the free camera |
 | `life.js`, `crowd.js`, `vehicles.js`, `cats.js` | People, traffic and animals |
 | `facade.js`, `stores.js`, `clutter.js`, `wear.js` | Walls, shops, street objects, dust and dirt |
