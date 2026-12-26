@@ -1,4 +1,5 @@
 // The main attractions: modelled one by one on their real footprints. A light version of each is always there; the detailed one loads as you come near.
+import {DEV} from './lod.js';
 const inflate=async b64=>{const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
 export async function initLandmarks(w){const {T,S,U,cam,phone,shade,get,rest,mons}=w;
 const decode=async q=>{const b=await inflate(q.d),n=q.nv,t=q.nt*3,p=new Float32Array(n*3),c=new Uint8Array(n*4),m=new Uint8Array(n*4),nr=new Int8Array(n*4);let o=0;
@@ -61,6 +62,6 @@ const far=await get('lm_far.json'),LM=[];
 for(const q of far){if(q.id==='tahrir'&&w.tahrir)continue;if(q.id==='tower')continue;if(q.id==='gem')continue;if(q.id==='blocks'||q.id==='sphinx')continue;const g=await decode(q.far),f=new T.Mesh(g,mat);f.position.set(...q.far.o);f.castShadow=f.receiveShadow=true;f.renderOrder=21;f.userData.name=q.name;S.add(f);mons.push(f);LM.push({q,f,n:null,st:0,r:q.r});await rest()}
 const mesh=(g,o,name)=>{const m=new T.Mesh(g,mat);m.position.set(...o);m.castShadow=m.receiveShadow=true;m.renderOrder=21;m.userData.name=name;S.add(m);mons.push(m);return m};
 const load=async l=>{l.st=1;try{const q=await get(`${l.q.id.startsWith('gz_')?'':'lm_'}${l.q.id}${phone&&l.q.p?'_p':''}.json`),g=await decode(q);l.n=mesh(g,q.o,l.q.name);l.n.userData.info=l.q.info;l.n.visible=false;l.st=2;w.dirty()}catch(e){console.error(e);l.st=0;l.no=performance.now()+8000}};
-let busy=0;const NR=phone?260:620,frame=()=>{const p=cam.position;let best=null;for(const l of LM){const d=Math.hypot(p.x-l.f.position.x,p.z-l.f.position.z,Math.max(0,p.y-60)*.8)-l.r;l.d=d;if(l.st===0&&d<NR*1.5&&!(performance.now()<l.no)&&(!best||d<best.d))best=l;if(l.st===2&&d>NR*(phone?3:6)){S.remove(l.n);l.n.geometry.dispose();mons.splice(mons.indexOf(l.n),1);l.n=null;l.st=0}const nr=!!l.n&&d<NR;if(l.n)l.n.visible=nr;l.f.visible=!nr}
+let busy=0;const NR0=phone?260:620,frame=()=>{const NR=NR0*DEV.lod;const p=cam.position;let best=null;for(const l of LM){const d=Math.hypot(p.x-l.f.position.x,p.z-l.f.position.z,Math.max(0,p.y-60)*.8)-l.r;l.d=d;if(l.st===0&&d<NR*1.5&&!(performance.now()<l.no)&&(!best||d<best.d))best=l;if(l.st===2&&d>NR*(phone?3:6)){S.remove(l.n);l.n.geometry.dispose();mons.splice(mons.indexOf(l.n),1);l.n=null;l.st=0}const nr=!!l.n&&d<NR;if(l.n)l.n.visible=nr;l.f.visible=!nr}
  if(best&&!busy){busy=1;load(best).finally(()=>busy=0)}};
-return{frame,mat,decode,mesh,LM,ready:()=>!busy&&LM.every(l=>l.st===2||l.d>NR)}}
+return{frame,mat,decode,mesh,LM,ready:()=>!busy&&LM.every(l=>l.st===2||l.d>NR0*DEV.lod)}}

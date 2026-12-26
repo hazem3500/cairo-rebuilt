@@ -13,7 +13,7 @@ export const lite=(g,goal=.14,least=44)=>{g.boundingBox||g.computeBoundingBox();
 export const split=(m,x,z,r,gain=900)=>{let w=m.userData.twin;if(w===undefined){const g=m.geometry,n=(g.index?g.index.count:g.attributes.position.count)/3;if(n<96)return m.userData.twin=null;const l=m.userData.lite||lite(g);if(!l)return m.userData.twin=null;const cap=m.instanceMatrix.count;w=new T.InstancedMesh(l,m.material,cap);for(const k in g.attributes){const a=g.attributes[k];if(a.isInstancedBufferAttribute)l.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(cap*a.itemSize),a.itemSize).setUsage(T.DynamicDrawUsage))}
   w.instanceMatrix.setUsage(T.DynamicDrawUsage);w.frustumCulled=false;w.renderOrder=m.renderOrder;w.castShadow=m.castShadow;w.receiveShadow=m.receiveShadow;w.customDepthMaterial=m.customDepthMaterial;w.name=m.name&&m.name+'-far';w.layers.mask=m.layers.mask;w.matrixAutoUpdate=false;m.parent.add(w);m.userData.twin=w}
  if(!w)return;const n=m.count,tr=q=>q.geometry.index?q.geometry.index.count/3:q.geometry.attributes.position.count/3;if(!n||n*(m.userData.save=m.userData.save||tr(m)-tr(w))<gain){w.count=0;w.visible=false;return}
- const ma=m.instanceMatrix.array,mb=w.instanceMatrix.array,at=[];for(const k in m.geometry.attributes){const a=m.geometry.attributes[k];if(a.isInstancedBufferAttribute)at.push([a,w.geometry.attributes[k]])}let c=0,f=0;const r2=r*r;
+ const ma=m.instanceMatrix.array,mb=w.instanceMatrix.array,at=[];for(const k in m.geometry.attributes){const a=m.geometry.attributes[k];if(a.isInstancedBufferAttribute)at.push([a,w.geometry.attributes[k]])}let c=0,f=0;const r2=(r*DEV.lod)**2;
  for(let i=0;i<n;i++){const dx=ma[i*16+12]-x,dz=ma[i*16+14]-z,far=dx*dx+dz*dz>r2,j=far?f++:c++;if(!far&&j===i)continue;const M=far?mb:ma;for(let q=0;q<16;q++)M[j*16+q]=ma[i*16+q];for(const [a,b] of at){const s=a.itemSize,B=far?b.array:a.array,A=a.array;for(let q=0;q<s;q++)B[j*s+q]=A[i*s+q]}}
  m.count=c;w.count=f;m.visible=c>0;w.visible=f>0;for(const [o,k] of[[m,c],[w,f]]){const L=[o.instanceMatrix,...at.map(q=>o===m?q[0]:q[1])];for(const a of L){a.clearUpdateRanges();a.addUpdateRange(0,Math.max(1,k)*a.itemSize);a.needsUpdate=true}}};
 // a big instanced set of still things: draw only the ones that the haze does not hide
@@ -24,4 +24,4 @@ export const pack=(m,cap,defs)=>{const st=16+defs.reduce((s,d)=>s+d[1],0),b=new 
  sendPack=m=>{const b=m.pk;b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.stride);b.needsUpdate=true};
 
 // Distances and amounts for three kinds of device: phone, laptop with shared graphics, everything else. mid says how far the laptop goes from the first to the last
-export const DEV={mid:0},rg=(ph,a,b)=>ph?a+(b-a)*DEV.mid:b,ri=(ph,a,b)=>Math.round(rg(ph,a,b));
+export const DEV={mid:0,dd:1,lod:1,sh:3},rg=(ph,a,b)=>ph?a+(b-a)*DEV.mid:b,ri=(ph,a,b)=>Math.round(rg(ph,a,b));

@@ -2,6 +2,7 @@
 // lit by the shops, signs, lamps and headlights that are really there. Works by patching three's own shader pieces, so
 // every material in the city gets it without knowing about it.
 import * as T from 'three';
+import {DEV} from './lod.js';
 import {hi,floors,isShop,signOf,WALL} from './facade.js';
 const C=T.ShaderChunk;
 // ==== what every lit material receives
@@ -99,7 +100,7 @@ const {L,BL,box,grid,gk,GRID,walls,base,gy,phone}=world;
 // ---- shared by every program
 const TILE=phone?1024:2048,AT=TILE*2,TB=512,AH=AT+TB,V4=()=>new T.Vector4();
 const depth=new T.DepthTexture(AT,AH,T.UnsignedIntType);depth.compareFunction=T.LessEqualCompare;depth.minFilter=depth.magFilter=T.LinearFilter;
-const atlas=new T.WebGLRenderTarget(AT,AH,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,depthTexture:depth,generateMipmaps:false});atlas.scissorTest=true;atlas.scissor.set(0,0,AT,AH);
+const atlas=new T.WebGLRenderTarget(AT,AH,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,depthTexture:depth,generateMipmaps:false});atlas.scissorTest=true;atlas.scissor.set(0,0,AT,AH);R.initRenderTarget(atlas);
 const G={uShZ:{value:atlas.texture},uShD:{value:depth},uShR:{value:new T.Matrix3},uShO:{value:new T.Vector3},uShC:{value:[V4(),V4(),V4(),V4()]},uShQ:{value:[V4(),V4(),V4(),V4()]},uShN:{value:new T.Vector4(8,10,.013,0)},uBdC:{value:V4()},uBdM:{value:V4()},uMtC:{value:V4()},uMtQ:{value:V4()},uMtA:{value:new T.Vector4(TB/AT,AT/AH,TB/AH,0)},
  uLm0:{value:null},uLm1:{value:null},uLmB:{value:new T.Vector4(0,0,1e-6,0)},uLN:{value:new T.Vector4(0,1,0,.15)},uLmF:{value:new T.Color(0,0,0)},uBmP:{value:V4()},uBmD:{value:new T.Vector3(0,0,1)},uBmM:{value:new T.Matrix4}};
 Object.assign(U,G);
@@ -131,11 +132,13 @@ let sunSet=false;const F1=new T.Vector3,F2=new T.Vector3,F3=new T.Vector3,fd=new
  if(stale&&!farT)farT=Math.max(n,lastFar+15);if(all)farT=0;
  // near: every third frame while cars and people move (on phones they cast no shadow here, so only as you travel). next: every fourth. The far two only when you have travelled, one per frame
  const live=dyn&&low,slow=night>.5,air=!!bird&&hi>130;
- if(all||stale||moved(0,.12)||live&&!beam&&!phone&&n%(slow?4:air?8:3)===0){if(!beam||all){draw(0,F0);did=true}}
- if(all||stale||moved(1,.15)||live&&!phone&&n%(slow?12:air?16:6)===1){draw(1,F1);did=true}
+ const mx=DEV.sh;if(DEV.shp!==mx){DEV.shp=mx;all=true}// the farthest map drawn: -1 none, 1 the two near ones, 3 all four
+ if(mx>=0&&(all||stale||moved(0,.12)||live&&!beam&&!phone&&n%(slow?4:air?8:3)===0)){if(!beam||all){draw(0,F0);did=true}}
+ if(mx>=1&&(all||stale||moved(1,.15)||live&&!phone&&n%(slow?12:air?16:6)===1)){draw(1,F1);did=true}
  const st2=farT&&n>=farT;
- if(all||moved(2,.16)||st2){sort();draw(2,F2);did=true;if(farT)far3=1;farT=0;lastFar=n}
- if(all||!pend[2]&&(moved(3,.16)||far3)){sort();draw(3,F3);did=true;far3=0}
+ if(mx>=2&&(all||moved(2,.16)||st2)){sort();draw(2,F2);did=true;if(farT)far3=1;farT=0;lastFar=n}
+ if(mx>=3&&(all||!pend[2]&&(moved(3,.16)||far3))){sort();draw(3,F3);did=true;far3=0}
+ for(let k=mx+1;k<4;k++)G.uShC.value[k].z=1e9;
  if(n%30===1)sort();
  // the bike: three and a half metres of the world, every frame
  if(riding&&moto){if(!bike){bike=[];moto.root.traverse(m=>{if(m.isMesh){m.layers.enable(3);bike.push(m)}})}const m=moto.me,l=suns[5],c=l.shadow.camera,r=1.75,t=2*r/TB,O=G.uShO.value,P=tmp.set(m.x,m.z+.85,-m.y),x=Math.round(P.dot(ax)/t)*t,y=Math.round(P.dot(ay)/t)*t,z=P.dot(az);l.target.position.set(0,0,0).addScaledVector(ax,x).addScaledVector(ay,y).addScaledVector(az,z);l.position.copy(l.target.position).addScaledVector(az,3);c.left=c.bottom=-r;c.right=c.top=r;c.near=0;c.far=30;c.updateProjectionMatrix();l.updateMatrixWorld();l.target.updateMatrixWorld();G.uMtC.value.set(x-O.dot(ax),y-O.dot(ay),1/r,t);G.uMtQ.value.set(z+3-O.dot(az),1/30,z-O.dot(az),0);l.shadow.needsUpdate=true;R.shadowMap.needsUpdate=true}else G.uMtC.value.z=0;

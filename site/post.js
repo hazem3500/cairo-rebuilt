@@ -110,18 +110,18 @@ void main(){vec2 q=1./res;vec3 c=texture(tI,uv).rgb;vec3 a=texture(tI,uv+vec2(q.
  float ad=texelFetch(tE,ivec2(0),0).r;float ex=uEx*mix(1.,clamp(pow(.30/max(ad,.02),.38),.80,1.28),uAd);vec2 g=uv-.5;g.x*=mix(1.,res.x/res.y,.5);c*=ex*(1.-dot(g,g)*.42);
  c=film(c);float l=lum(c);c=mix(c*vec3(.985,1.,1.02),c*vec3(1.018,1.002,.975),smoothstep(.15,.75,l));
  c+=(ign(gl_FragCoord.xy+vec2(frame*3.17,frame*1.93))-.5)*(uGrain*(1.-l*.6)+1./255.);o=vec4(c,1.);}`,{tI:{value:null},tB:{value:null},tE:{value:adA.texture},tD:u.tD,res:u.res,uSun2:{value:new T.Vector2},uSunCol:U.uSunCol,uNight:U.uNight,uEx:{value:1.4},uBl:{value:.05},frame:u.frame,uGrain:{value:.014},uRay:{value:0},uAd:{value:1}},phone?{}:{RAYS:18});
-const draw=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(qs,qc)};
+const scene={calls:0,triangles:0};const draw=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(qs,qc)};
 // quality steps: what to leave out first when a device is slow
 const Q=[{ao:0,ssr:0,mb:0,ray:0,bl:4},{ao:1,ssr:0,mb:0,ray:0,bl:4},{ao:1,ssr:0,mb:1,ray:0,bl:5},{ao:1,ssr:1,mb:1,ray:1,bl:6}];let q=phone?2:3,W=4,H=4,cut=true,n=0,ping=0;
 const VC=new T.Matrix4,Pu=new T.Matrix4,Vr=new T.Matrix4,pV=new T.Matrix4,pP=new T.Matrix4,pPos=new T.Vector3,M=new T.Matrix4,v3=new T.Vector3,v4=new T.Vector4;U.uMV={value:new T.Matrix4};
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
-return{warm:W=>W.passes(quad,made.map(m=>[m,m===mOut])),get q(){return q},set q(v){q=Math.max(0,Math.min(phone?2:3,v));cut=true},max:phone?2:3,one,cut(){cut=true},targets:{G,ao1,comp,hA},
+return{scene,warm:W=>W.passes(quad,made.map(m=>[m,m===mOut])),get q(){return q},set q(v){q=Math.max(0,Math.min(phone?2:3,v));cut=true},max:phone?2:3,one,cut(){cut=true},targets:{G,ao1,comp,hA},
  size(w,h){W=w;H=h;G.setSize(w,h);const a=Math.ceil(w/2),b=Math.ceil(h/2);ao0.setSize(a,b);ao1.setSize(a,b);comp.setSize(w,h);hA.setSize(w,h);hB.setSize(w,h);mb.setSize(w,h);for(let i=0;i<6;i++){const x=Math.max(2,w>>i+1),y=Math.max(2,h>>i+1);blo[i].setSize(x,y);blu[i].setSize(x,y)}u.res.value.set(w,h);cut=true},
  render(dt,o){const L=Q[q];n=(n+1)%4096;u.frame.value=n;const k=n%16+1,jx=hal(k,2)-.5,jy=hal(k,3)-.5;cam.clearViewOffset();cam.updateMatrixWorld();if(pPos.distanceToSquared(v3.setFromMatrixPosition(cam.matrixWorld))>900)cut=true;pPos.copy(v3);Pu.copy(cam.projectionMatrix);VC.copy(cam.matrixWorldInverse);
   // this frame's view space into last frame's picture
   M.copy(cam.matrixWorld);if(cut){pV.copy(VC);pP.copy(Pu)}u.uPV.value.copy(pP).multiply(pV.clone().multiply(M));U.uMV.value.copy(u.uPV.value);
   cam.setViewOffset(W,H,jx,jy,W,H);u.jit.value.set(-jx/W,jy/H);u.P.value.copy(cam.projectionMatrix);u.iP.value.copy(cam.projectionMatrixInverse);u.px.value.set(1/W,1/H);
-  const tone=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(G);o.view?.();R.render(S,cam);cam.clearViewOffset();
+  const tone=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(G);o.view?.();{const i=R.info.render,c=i.calls,t=i.triangles;R.render(S,cam);scene.calls=i.calls-c;scene.triangles=i.triangles-t}cam.clearViewOffset();
   Vr.extractRotation(VC);const sv=u.uSunV.value.copy(sunDir).applyMatrix4(Vr).normalize();u.uDay.value=1-U.uNight.value;u.uR.value=o.riding?1.5:Math.min(9,Math.max(1.5,o.dist*.012));u.uCS.value=o.riding?.55:.9;
   if(L.ao){u.px.value.set(2/W,2/H);draw(mAO,ao0);mBl.uniforms.tA.value=ao0.texture;mBl.uniforms.dir.value.set(1,0);draw(mBl,ao1);mBl.uniforms.tA.value=ao1.texture;mBl.uniforms.dir.value.set(0,1);draw(mBl,ao0);u.px.value.set(1/W,1/H)}else if(cut){const c=R.getClearColor(new T.Color),a=R.getClearAlpha();R.setClearColor(0xffffff,1);R.setRenderTarget(ao0);R.clear();R.setClearColor(c,a)}
   mCo.uniforms.tA.value=ao0.texture;mCo.uniforms.uUpV.value.set(0,1,0).applyMatrix4(Vr);mCo.uniforms.uSSR.value=L.ssr;mCo.uniforms.uAir.value=o.air;mCo.uniforms.uEye.value=o.eye;mCo.uniforms.uFar.value=S.fog.far*1.05;draw(mCo,comp);

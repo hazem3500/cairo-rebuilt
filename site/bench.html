@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cairo, rebuilt: city bench</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#1c1a17;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./BufferGeometryUtils.js"}}</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Measures the city module around Al-Azhar and Al-Muizz: draw calls and triangles per pass, what they are made of, bytes to the first picture,
+// frame times standing and moving. tools/bench.mjs drives it; ?detail=phone|laptop|full, ?streaming=low, ?shots=1 keeps pictures on the page.
+import * as T from 'three';
+import {loadCity} from './city.js';
+import {PL,G} from './places.js';
+async function main(){
+const q=new URLSearchParams(location.search),canvas=document.getElementById('c'),t0=performance.now();
+const camera=new T.PerspectiveCamera(50,innerWidth/innerHeight,1.5,24000);
+const pose=(k,h)=>{const p=PL[k],c=G(p[0][0],p[0][1]),t=G(p[1][0],p[1][1]);return{k,c:[c[0],p[0][2],c[1]],t:[t[0],h??p[1][2],t[1]]}};
+
+// ?gldiag=1 finds the two warnings the browser prints about draws: a sampler that reads a texture of the wrong kind, and a program with no
+// output for a draw buffer that is on. It watches the real calls for a few pictures and says which object drew and which sampler it was.
+const DIAG={stride:+q.get('stride')||1,on:false,tex:new WeakMap(),issues:new Map(),cur:null,n:0};
+if(q.has('gldiag')){const P=WebGL2RenderingContext.prototype,GL=WebGL2RenderingContext,isDepth=f=>f===GL.DEPTH_COMPONENT16||f===GL.DEPTH_COMPONENT24||f===GL.DEPTH_COMPONENT32F||f===GL.DEPTH24_STENCIL8||f===GL.DEPTH32F_STENCIL8||f===GL.DEPTH_COMPONENT||f===GL.DEPTH_STENCIL,
+ isInt=f=>/^(R|RG|RGB|RGBA)(8|16|32)(UI|I)$/.test(Object.keys(GL).find(k=>GL[k]===f&&/^(R|RG|RGB|RGBA)\d/.test(k))||'');
+ const rec=(gl,f)=>{const t=gl.getParameter(GL.TEXTURE_BINDING_2D);if(t){const o=DIAG.tex.get(t)||{};o.fmt=f;DIAG.tex.set(t,o)}};
+ for(const m of['texStorage2D','texImage2D']){const o=P[m];P[m]=function(t,a,b,...r){if(t===GL.TEXTURE_2D)rec(this,m==='texStorage2D'?b:b);return o.call(this,t,a,b,...r)}}
+ {const o=P.texParameteri;P.texParameteri=function(t,k,v){if(t===GL.TEXTURE_2D){const x=this.getParameter(GL.TEXTURE_BINDING_2D);if(x){const q=DIAG.tex.get(x)||{};if(k===GL.TEXTURE_COMPARE_MODE)q.cmp=v!==GL.NONE;if(k===GL.TEXTURE_MIN_FILTER)q.min=v;if(k===GL.TEXTURE_MAG_FILTER)q.mag=v;DIAG.tex.set(x,q)}}return o.call(this,t,k,v)}}
+ const prog=new WeakMap(),info=(gl,p)=>{let i=prog.get(p);if(i)return i;i={s:[],fs:''};const n=gl.getProgramParameter(p,GL.ACTIVE_UNIFORMS);for(let k=0;k<n;k++){const u=gl.getActiveUniform(p,k);if([GL.SAMPLER_2D,GL.SAMPLER_2D_SHADOW,GL.INT_SAMPLER_2D,GL.UNSIGNED_INT_SAMPLER_2D].includes(u.type))i.s.push({name:u.name,type:u.type,loc:gl.getUniformLocation(p,u.name),size:u.size})}
+  for(const sh of gl.getAttachedShaders(p))if(gl.getShaderParameter(sh,GL.SHADER_TYPE)===GL.FRAGMENT_SHADER)i.fs=gl.getShaderSource(sh);i.gbuf=gl.getFragDataLocation(p,'gBuf');i.writes=/gBuf\s*=/.test(i.fs);i.head=(i.fs.match(/#define (STANDARD|PHYSICAL|BASIC|LAMBERT|DEPTH_PACKING|OPAQUE|USE_SHADOWMAP|MOVING)/g)||[]).join(' ');prog.set(p,i);return i};
+ const issue=(k)=>{DIAG.issues.set(k,(DIAG.issues.get(k)||0)+1)};
+ const check=(gl)=>{if(!DIAG.on)return;if(DIAG.n++%DIAG.stride)return;const p=gl.getParameter(GL.CURRENT_PROGRAM);if(!p)return;const i=info(gl,p),o=DIAG.cur,who=o?((o.userData.__src||(o.parent&&o.parent.userData.__src)||'?')+' '+(o.isInstancedMesh?'inst':o.type)+' ro'+o.renderOrder+' '+(o.material&&o.material.type||'')+(o.material&&o.material.customProgramCacheKey?'':'')):'?';
+  const fb=gl.getParameter(GL.DRAW_FRAMEBUFFER_BINDING);let nb=0;for(let k=0;k<4;k++)if(gl.getParameter(GL.DRAW_BUFFER0+k)!==GL.NONE)nb++;
+  if(nb>1&&(i.gbuf<0||!i.writes))issue('OUTPUT fb:'+(fb?'target':'screen')+' bufs:'+[0,1,2,3].map(k=>gl.getParameter(GL.DRAW_BUFFER0+k)).join(',')+' program gBuf@'+i.gbuf+' writes:'+i.writes+' | '+who+' | '+i.head+' | vp '+gl.getParameter(GL.VIEWPORT).join('x')+' | fs '+(i.fs.match(/void main\(\)[\s\S]{0,120}/)||[''])[0].replace(/\s+/g,' ')+' | samplers '+i.s.map(x=>x.name).join(','));
+  const act=gl.getParameter(GL.ACTIVE_TEXTURE);for(const s of i.s){for(let e=0;e<s.size;e++){const u=gl.getUniform(p,s.size>1?gl.getUniformLocation(p,s.name):s.loc);const unit=Array.isArray(u)||ArrayBuffer.isView(u)?u[e]:u;gl.activeTexture(GL.TEXTURE0+unit);const t=gl.getParameter(GL.TEXTURE_BINDING_2D),d=t&&DIAG.tex.get(t)||{};
+   const dep=d.fmt!==undefined&&isDepth(d.fmt),nm=s.name.replace(/\[.*/,'');
+   if(!t){issue('NOTEX '+nm+' unit '+unit+' | '+who)}
+   else if(s.type===GL.SAMPLER_2D&&dep&&d.cmp)issue('SAMPLER2D on compare-depth: '+nm+' | '+who)
+   else if(s.type===GL.SAMPLER_2D_SHADOW&&!(dep&&d.cmp))issue('SHADOW sampler '+nm+' on non-compare texture (fmt '+d.fmt+' dep '+dep+' cmp '+d.cmp+') | '+who)
+   else if(s.type===GL.SAMPLER_2D&&d.fmt!==undefined&&isInt(d.fmt))issue('SAMPLER2D on integer texture '+nm+' | '+who)
+   else if(s.type===GL.SAMPLER_2D&&dep&&!d.cmp&&(d.min!==GL.NEAREST&&d.min!==undefined||d.mag!==GL.NEAREST&&d.mag!==undefined))issue('SAMPLER2D on depth texture with linear filter '+nm+' (min '+d.min+' mag '+d.mag+') | '+who)}}gl.activeTexture(act)};
+ for(const m of['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements']){const o=P[m];P[m]=function(...a){check(this);return o.apply(this,a)}}
+ const ob=T.Object3D.prototype.onBeforeRender;T.Object3D.prototype.onBeforeRender=function(...a){DIAG.cur=this;return ob.apply(this,a)};
+}
+const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+if(q.has('gldiag'))DIAG.on=true;
+const opt={renderer,camera,base:'./',streaming:q.get('streaming')||undefined,quality:q.has('quality')?q.get('quality'):undefined};
+if(q.has('detail'))opt.detail=q.get('detail');
+if(['defer','dd','lod','sh','crowd'].some(k=>q.has(k))){const d={name:q.get('detail')||'full'};if(q.has('defer'))d.defer=q.get('defer')==='1';if(q.has('dd'))d.drawDistance=+q.get('dd');if(q.has('lod'))d.lodBias=+q.get('lod');if(q.has('sh'))d.shadows=q.get('sh');if(q.has('crowd'))d.crowd=+q.get('crowd');opt.detail=d}
+if(q.has('nolife'))opt.life=false;
+const az=pose('Al-Azhar'),mz=pose('Al-Muizz Street');
+camera.position.set(...az.c);camera.lookAt(...az.t);
+// who made each thing: the first file outside three.js on the stack when it was added to a scene
+const add0=T.Object3D.prototype.add;T.Object3D.prototype.add=function(...a){for(const o of a)if(o&&o.isObject3D&&!o.userData.__src){const f=new Error().stack.split('\n').slice(2).find(l=>!/three\.module|bench\.html/.test(l));o.userData.__src=f?f.replace(/^.*\/([^/]+?):(\d+):\d+\)?\s*$/,'$1:$2'):'?'}return add0.apply(this,a)};
+const city=await loadCity(opt);
+const tFirst=performance.now()-t0;
+const res=()=>performance.getEntriesByType('resource').map(r=>({n:r.name.replace(location.origin+location.pathname.replace(/[^/]*$/,''),''),b:r.encodedBodySize||0,t:r.responseEnd,type:r.initiatorType}));
+const firstRes=res(),sum=a=>a.reduce((s,r)=>s+r.b,0);
+const out={q:Object.fromEntries(q),vp:[innerWidth,innerHeight,devicePixelRatio],tFirst:Math.round(tFirst),
+ first:{bytes:sum(firstRes),js:sum(firstRes.filter(r=>/\.js$/.test(r.n))),files:firstRes.length,top:firstRes.sort((a,b)=>b.b-a.b).slice(0,14).map(r=>r.n+' '+r.b)},poses:[],ride:null,errors:[]};
+addEventListener('error',e=>out.errors.push(String(e.message)));
+const ce=console.error;console.error=(...a)=>{out.errors.push(a.map(String).join(' ').slice(0,200));ce(...a)};
+const cw=console.warn;console.warn=(...a)=>{out.errors.push('warn '+a.map(String).join(' ').slice(0,200));cw(...a)};
+window.__bench=out;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let last=performance.now(),cpu=[],gaps=[],rec=false,tickN=0;
+const looks=[];
+renderer.setAnimationLoop(now=>{if(!city.beat(now))return;const dt=Math.min(.05,(now-last)/1000||.016);if(rec)gaps.push(now-last);last=now;const a=performance.now();
+ const g=city.groundAt(camera.position.x,camera.position.z)+1.5;if(camera.position.y<g)camera.position.y=g;
+ city.frame(dt,focus,camera);city.render();if(rec)cpu.push(performance.now()-a);tickN++});
+const focus=new T.Vector3(...az.t);
+const place=(c,t)=>{camera.position.set(...c);camera.lookAt(...t);focus.set(t[0],city.groundAt(t[0],t[2]),t[2])};
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0},p95=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(s.length*.95))]:0};
+// what the camera picture is made of: every visible mesh in view, grouped by what it is
+const fr=new T.Frustum,pm=new T.Matrix4,sp=new T.Sphere;
+const tri=o=>{const g=o.geometry,n=g.index?g.index.count:g.attributes.position?.count||0;let t=(g.drawRange.count<1e9?Math.min(n,g.drawRange.count):n)/3;if(o.isInstancedMesh)t*=o.count;return t};
+const mats=o=>Array.isArray(o.material)?o.material.length:1;
+const breakdown=()=>{camera.updateMatrixWorld();pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(pm);const by=new Map(),S=city.scene,far=S.fog.far*1.01,cp=camera.position;
+ const walk=(o,hid)=>{if(!o.visible)return;if(o.isMesh||o.isPoints||o.isLine){if(o.isMesh&&o.geometry){let inside=true;if(o.frustumCulled!==false){if(o.isInstancedMesh&&o.count===0)inside=false;else{const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();sp.copy(o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:g.boundingSphere).applyMatrix4(o.matrixWorld);inside=fr.intersectsSphere(sp)&&Math.hypot(sp.center.x-cp.x,sp.center.y-cp.y,sp.center.z-cp.z)-sp.radius<far}}
+   if(inside&&!(o.isInstancedMesh&&o.count===0)){const m=Array.isArray(o.material)?o.material[0]:o.material;let up=o.parent,src=o.userData.__src;while(!src&&up){src=up.userData.__src;up=up.parent}const k=(o.userData.far?'far-box':o.isInstancedMesh?'inst':o.isSkinnedMesh?'skin':'mesh')+' '+(src||'?')+' ro'+o.renderOrder+' '+(o.name||'')+(o.castShadow?' sh':'');
+    let e=by.get(k);if(!e)by.set(k,e={k,n:0,calls:0,tris:0,inst:0});e.n++;e.calls+=mats(o);e.tris+=tri(o);if(o.isInstancedMesh)e.inst+=o.count}}}
+  for(const c of o.children)walk(c)};walk(S);return[...by.values()].sort((a,b)=>b.tris-a.tris)};
+// owner of each drawn thing, found by who holds it: (filled in by the caller) maps an object to a group name
+window.__groups=null;
+const SHG=new Map();let shOn=false;T.Object3D.prototype.onBeforeShadow=function(r,o,c,sc,g){if(!shOn)return;const n=o.isInstancedMesh?o.count:1,t=((g.index?g.index.count:g.attributes.position.count)/3)*n;const k=(o.userData.__src||(o.parent&&o.parent.userData.__src)||'?')+' '+(o.isInstancedMesh?'inst':o.type)+' ro'+o.renderOrder+' '+(o.name||'');const e=SHG.get(k)||{calls:0,tris:0};e.calls++;e.tris+=t;SHG.set(k,e)};
+const sample=async(name,n=60)=>{await wait(100);SHG.clear();shOn=true;const cs=[],ts=[],ss=[],st=[],sc=[],sT=[],pc=[],ms=[],mT=[];const g0=[];rec=true;cpu=[];gaps=[];
+ for(let i=0;i<n;i++){await new Promise(r=>requestAnimationFrame(()=>r()));const s=city.stats();cs.push(s.camera.calls);ts.push(s.camera.triangles);ss.push((s.shadow?.calls)||0);st.push((s.shadow?.triangles)||0);sc.push(s.camera.scene.calls);sT.push(s.camera.scene.triangles);pc.push(s.camera.post.calls);ms.push(s.shadow.mean.calls);mT.push(s.shadow.mean.triangles);if(s.passes)g0.push(s.passes)}
+ rec=false;shOn=false;const shg=[...SHG].map(([k,v])=>[k,v.calls,v.tris]).sort((a,b)=>b[2]-a[2]).slice(0,22);const s=city.stats();return{name,shg,calls:med(cs),tris:med(ts),shCalls:med(ss),shTris:med(st),scene:med(sc),sceneTris:med(sT),post:med(pc),shMean:Math.round(med(ms)),shMeanTris:Math.round(med(mT)),cpuMed:+med(cpu).toFixed(2),cpuP95:+p95(cpu).toFixed(2),gapMed:+med(gaps).toFixed(2),gapP95:+p95(gaps).toFixed(2),stats:s}};
+const settle=async ms=>{const t=performance.now();while(performance.now()-t<ms)await wait(100)};
+(async()=>{
+ await settle(+q.get('settle')||6000);
+ if(q.has('gldiag')){DIAG.on=true;DIAG.stride=1;for(let i=0;i<8;i++){place([az.c[0]+i*40,az.c[1],az.c[2]],az.t);await new Promise(r=>requestAnimationFrame(r))}DIAG.on=false;out.diag={draws:DIAG.n,issues:[...DIAG.issues].sort((a,b)=>b[1]-a[1]).slice(0,60)}}
+ const street=(from,to,h=2.4)=>{const dx=to[0]-from[0],dz=to[2]-from[2];return{c:[from[0],city.groundAt(from[0],from[2])+h,from[2]],t:[to[0],city.groundAt(to[0],to[2])+h,to[2]]}};
+ const poses=[['azhar-view',az.c,az.t],['muizz-view',mz.c,mz.t]];
+ const a=az.t,m=mz.t,mid=[(a[0]+m[0])/2,0,(a[2]+m[2])/2];
+ for(const [nm,f,t] of[['street-azhar',a,m],['street-mid',mid,m],['street-muizz',m,[m[0]+Math.sin(0.412)*60,0,m[2]+Math.cos(.412)*60]],['street-back',m,a]]){const s=street(f,t);poses.push([nm,s.c,s.t])}
+ for(const [nm,c,t] of poses){place(c,t);await settle(+q.get('pose')||4500);const s=await sample(nm);if(q.has('groups')){s.groups=breakdown().slice(0,+q.get('groups')||24)}out.poses.push(s);
+  if(q.has('shots'))out['shot-'+nm]=canvas.toDataURL('image/jpeg',.8).length}
+ // a ride: forty seconds' worth of street at 10 m/s from Al-Azhar along the line to Al-Muizz and back, frame times as it streams
+ {const s0=street(a,m,2.4),L=Math.hypot(m[0]-a[0],m[2]-a[2]),T1=+q.get('ride')||14000;place(s0.c,s0.t);await settle(1500);rec=true;cpu=[];gaps=[];const ts=performance.now(),rc=[],rt=[];
+  while(performance.now()-ts<T1){const u=((performance.now()-ts)/1000*10%(2*L)),k=u<L?u/L:2-u/L,x=a[0]+(m[0]-a[0])*k,z=a[2]+(m[2]-a[2])*k,d=u<L?1:-1,hx=(m[0]-a[0])/L*d,hz=(m[2]-a[2])/L*d;
+   place([x,city.groundAt(x,z)+2.4,z],[x+hx*30,city.groundAt(x,z)+2.4,z+hz*30]);await new Promise(r=>requestAnimationFrame(()=>r()));const s=city.stats();rc.push(s.camera.calls);rt.push(s.camera.triangles)}
+  rec=false;out.ride={calls:med(rc),callsMax:Math.max(...rc),tris:med(rt),trisMax:Math.max(...rt),cpuMed:+med(cpu).toFixed(2),cpuP95:+p95(cpu).toFixed(2),gapMed:+med(gaps).toFixed(2),gapP95:+p95(gaps).toFixed(2),n:gaps.length}}
+ out.total={bytes:sum(res()),js:sum(res().filter(r=>/\.js$/.test(r.n))),files:res().length};
+ out.fog=[city.scene.fog.near,city.scene.fog.far];out.done=true})();
+window.__city=city;window.__cam=camera;window.__place=place;window.__T=T;
+}
+// start after the page's load event, so a driver that waits for it is not held while the city builds
+if(document.readyState==='complete')setTimeout(main,50);else addEventListener('load',()=>setTimeout(main,50));
+</script></body></html>
