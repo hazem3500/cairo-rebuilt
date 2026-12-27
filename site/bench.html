@@ -49,12 +49,13 @@ const az=pose('Al-Azhar'),mz=pose('Al-Muizz Street');
 camera.position.set(...az.c);camera.lookAt(...az.t);
 // who made each thing: the first file outside three.js on the stack when it was added to a scene
 const add0=T.Object3D.prototype.add;T.Object3D.prototype.add=function(...a){for(const o of a)if(o&&o.isObject3D&&!o.userData.__src){const f=new Error().stack.split('\n').slice(2).find(l=>!/three\.module|bench\.html/.test(l));o.userData.__src=f?f.replace(/^.*\/([^/]+?):(\d+):\d+\)?\s*$/,'$1:$2'):'?'}return add0.apply(this,a)};
-const city=await loadCity(opt);
+let city;try{city=await loadCity(opt)}catch(e){window.__bench={done:true,failed:true,error:String(e&&e.stack||e).slice(0,1500),errors:[]};throw e}
 const tFirst=performance.now()-t0;
 const res=()=>performance.getEntriesByType('resource').map(r=>({n:r.name.replace(location.origin+location.pathname.replace(/[^/]*$/,''),''),b:r.encodedBodySize||0,t:r.responseEnd,type:r.initiatorType}));
 const firstRes=res(),sum=a=>a.reduce((s,r)=>s+r.b,0);
 const out={q:Object.fromEntries(q),vp:[innerWidth,innerHeight,devicePixelRatio],tFirst:Math.round(tFirst),
  first:{bytes:sum(firstRes),js:sum(firstRes.filter(r=>/\.js$/.test(r.n))),files:firstRes.length,top:firstRes.sort((a,b)=>b.b-a.b).slice(0,14).map(r=>r.n+' '+r.b),all:firstRes.map(r=>r.n+' '+r.b+' '+Math.round(r.t))},poses:[],ride:null,errors:[]};
+out.after={};for(const s of[1.5,4])setTimeout(()=>{{const all=res(),seen=new Set(firstRes.map(r=>r.n));out.after['+'+s+'s']=sum(all);out.afterTop=out.afterTop||{};out.afterTop['+'+s+'s']=all.filter(r=>!seen.has(r.n)).sort((a,b)=>b.b-a.b).slice(0,25).map(r=>r.n+' '+r.b+' '+Math.round(r.t))}},s*1000);
 addEventListener('error',e=>out.errors.push(String(e.message)));
 const ce=console.error;console.error=(...a)=>{out.errors.push(a.map(String).join(' ').slice(0,200));ce(...a)};
 const cw=console.warn;console.warn=(...a)=>{out.errors.push('warn '+a.map(String).join(' ').slice(0,200));cw(...a)};
@@ -100,6 +101,9 @@ const settle=async ms=>{const t=performance.now();while(performance.now()-t<ms)a
   out.float={worst,res};out.done=true;return}
  if(q.has('old')){const bz=city.landmarks.find(l=>l.id==='bab-zuweila'),A0=[az.t[0],az.t[2]],dx=bz.x-A0[0],dz=bz.z-A0[1],L=Math.hypot(dx,dz),u=[dx/L,dz/L],d=+q.get('old')||25,x=bz.x-u[0]*d,z=bz.z-u[1]*d,g=city.groundAt(x,z)+1.7;place([x,g,z],[x+u[0]*80,g,z+u[1]*80]);await settle(+q.get('pose')||6000);out.old={x,z,L,bz:[bz.x,bz.z]};out.done=true;return}
  const street=(from,to,h=2.4)=>{const dx=to[0]-from[0],dz=to[2]-from[2];return{c:[from[0],city.groundAt(from[0],from[2])+h,from[2]],t:[to[0],city.groundAt(to[0],to[2])+h,to[2]]}};
+ // ?walk=1: no counting; the camera walks the street from Al-Azhar towards Al-Muizz and back at ?speed= metres a second (default 6) until the page is closed, so a driver can take pictures a second apart (tools/bench.mjs --walk)
+ if(q.has('walk')){const s0=street(az.t,mz.t,2.4),a=az.t,m=mz.t,L=Math.hypot(m[0]-a[0],m[2]-a[2]),V=+q.get('speed')||6;place(s0.c,s0.t);await settle(+q.get('pose')||4500);const ts=performance.now();out.walking=true;out.walkL=L;
+  for(;;){const u=((performance.now()-ts)/1000*V%(2*L)),k=u<L?u/L:2-u/L,x=a[0]+(m[0]-a[0])*k,z=a[2]+(m[2]-a[2])*k,d=u<L?1:-1,hx=(m[0]-a[0])/L*d,hz=(m[2]-a[2])/L*d;place([x,city.groundAt(x,z)+2.4,z],[x+hx*30,city.groundAt(x,z)+2.4,z+hz*30]);out.walkAt=[+x.toFixed(1),+z.toFixed(1)];await new Promise(r=>requestAnimationFrame(()=>r()))}}
  const poses=[['azhar-view',az.c,az.t],['muizz-view',mz.c,mz.t]];
  const a=az.t,m=mz.t,mid=[(a[0]+m[0])/2,0,(a[2]+m[2])/2];
  for(const [nm,f,t] of[['street-azhar',a,m],['street-mid',mid,m],['street-muizz',m,[m[0]+Math.sin(0.412)*60,0,m[2]+Math.cos(.412)*60]],['street-back',m,a]]){const s=street(f,t);poses.push([nm,s.c,s.t])}

@@ -25,8 +25,10 @@ const FB=`int m=int(vM+.5);vec3 wn=normalize(vW);vec3 c=vC.rgb*2.32;bool fl=abs(
 FE=`totalEmissiveRadiance+=gEc*gE*(m==14?.10+1.9*uNight:uNight);
  if(m==1||m==2){float h=vL.y-.5,r=max(length(vL.xz),.3);vec2 o=vL.xz/r;float fc=clamp(.62*dot(wn.xz,o)-.55*wn.y+.42,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.80,.90,1.08)*uNight*fc*ao*(m==1?3.6:.42)*exp(-max(h-1.,0.)*.24);}`;
 // ---- before the city is put together: outlines, trees, posts and solid shapes
-export async function loadHarb({get,L,BL}){const D=await get('harb.json');for(const [i,x0,n,r] of D.rings){const o=BL[i]?.[4][0];if(o&&Math.round(x0*10)===o[0]&&o.length===n*2)BL[i][4][0]=r;else console.warn('harb: outline',i,'has changed')}
- for(const [h,r] of D.solid)BL.push([h,'w','',0,r,9]);for(const v of D.trees)L.trees0[0].push(v);L.harbP=D.posts;
+// the outlines of the corner buildings, the solids and the trees go into the city's lists; tools/split-data.mjs does this ahead of time for the light details (baked)
+export const patchHarb=(D,{L,BL})=>{for(const [i,x0,n,r] of D.rings){const o=BL[i]?.[4][0];if(o&&Math.round(x0*10)===o[0]&&o.length===n*2)BL[i][4][0]=r;else console.warn('harb: outline',i,'has changed')}
+ for(const [h,r] of D.solid)BL.push([h,'w','',0,r,9]);for(const v of D.trees)L.trees0[0].push(v);L.harbP=D.posts};
+export async function loadHarb({get,L,BL,baked}){const D=await get('harb.json');if(!baked)patchHarb(D,{L,BL});
 // ---- once the landmark reader is ready
 const start=async({T,S,U,cam,phone,shade,wp,get,rest,mons,gy,dirty,shiny},marks,BL)=>{while(!marks())await new Promise(r=>setTimeout(r,120));const {decode}=marks(),[X,Y]=D.at,g0=gy(X,Y),mat=shade(new T.MeshStandardMaterial({roughness:.9,side:T.DoubleSide}),VH,'vC=aC;vM=aM.x;vL=position;vW=normalize(mat3(modelMatrix)*normal);'+wp,FH,FB,FE);mat.envMapIntensity=1.;
  const tint=D.tint.map(b=>paint(BL[b][5],b*73%256)),mk=async(q,name)=>{const g=await decode(q),a=g.attributes.aC.array,k=g.attributes.aM.array;for(let i=0;i<a.length;i+=4)if(k[i]===0){const t=tint[Math.round(a[i]/11)],s=a[i+1]/55;for(let j=0;j<3;j++)a[i+j]=Math.min(255,Math.round(t[j]*s*110))}

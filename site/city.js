@@ -7,11 +7,11 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {initLife} from './life.js';
 import {prepNile,initNile} from './nile.js';
-import {prepGezira,initGezira,withOpera} from './gezira.js';
+import {prepGezira,initGezira,withOpera,pavedAt,TYPE_AT} from './gezira.js';
 import {prepTrees,initTrees} from './trees.js';
 import {initLandmarks} from './landmarks.js';
 import {initLions} from './lions.js';
-import {nearby,DEV} from './lod.js';
+import {nearby,DEV,gate} from './lod.js';
 import {resolve as resolveDetail,apply as applyDetail} from './detail.js';
 import {loadGiza} from './giza.js';
 import * as X from './real.js';
@@ -24,7 +24,7 @@ import {initBridges} from './bridges.js';
 import {initCats} from './cats.js';
 import {initLight} from './light.js';
 import {initWarm} from './warm.js';
-import {prepTahrir,initTahrir} from './tahrir.js';
+import {prepTahrir,initTahrir,tahrirLite} from './tahrir.js';
 import {initGem} from './gem.js';
 import {loadHarb} from './harb.js';
 import {initAds} from './ads.js';
@@ -46,7 +46,7 @@ if(+T.REVISION!==170)console.warn('Cairo: made for three.js r170; r'+T.REVISION+
 const {touch,weak,calm}=device,dt0=resolveDetail(o.detail,touch,o.streaming),phone=o.phone??(dt0.name==='phone'||device.phone),small=phone||dt0.name!=='full',say=(m,p)=>o.onProgress&&o.onProgress(m,p),want0=o.districts;
 setBase(o.base);
 const ev=new Map(),emit=(n,...a)=>{for(const f of ev.get(n)||[])try{f(...a)}catch(e){console.error(e)}},on=(n,f)=>{let a=ev.get(n);if(!a)ev.set(n,a=[]);a.push(f);return()=>{const i=a.indexOf(f);if(i>=0)a.splice(i,1)}},subs=[],theirs=new Set(),camStat={calls:0,triangles:0},shStat={calls:0,triangles:0},shNow={calls:0,triangles:0},shMean={calls:0,triangles:0};let shAge=0;
-if(o.on)for(const k in o.on)on(k,o.on[k]);DEV.mid=phone&&!touch&&dt0.name!=='phone'?.85:0;let dt=dt0;applyDetail(dt);let fireFirst;const firstP=new Promise(r=>{fireFirst=r}),later=(f,ms=0)=>dt.defer?firstP.then(()=>setTimeout(f,ms)):ms?setTimeout(f,ms):f();// what the first picture does not need starts after it
+if(o.on)for(const k in o.on)on(k,o.on[k]);DEV.mid=phone&&!touch&&dt0.name!=='phone'?.85:0;let dt=dt0;applyDetail(dt);let fireFirst;const firstP=new Promise(r=>{fireFirst=r});gate.p=dt0.defer?firstP.then(()=>new Promise(r=>setTimeout(r,300))):Promise.resolve();const later=(f,ms=0)=>dt.defer?firstP.then(()=>setTimeout(f,ms)):ms?setTimeout(f,ms):f();/* a light detail spreads the extras out so the first moments stay smooth: the biggest and least needed come last */const lateAt=(ms,f)=>later(f,dt.defer?ms:0);// what the first picture does not need starts after it
 const R=o.renderer,cam=o.camera;if(cam.far<24000){cam.far=24000;cam.updateProjectionMatrix()}
 let pr=Math.min(devicePixelRatio,phone?1.6:2);R.setPixelRatio(pr);R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=1.4;
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -71,18 +71,26 @@ const sky=new T.Mesh(new T.SphereGeometry(21000,32,16),new T.ShaderMaterial({sid
  ${SKY_END}
  }`}));sky.frustumCulled=false;sky.renderOrder=-1;S.add(sky);
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()};
-// a light detail reads the ground layers in squares (layers_core.json and lay_*.json, from tools/split-data.mjs): the ones around the camera first, the rest after the first picture
-const TI=dt0.name!=='full'?await get('layers_idx.json').catch(()=>null):null;
-const [LY,BL,ST]=await Promise.all([get(TI?'layers_core.json':'layers.json'),get(TI?'buildings_d.json':'buildings.json'),get('streets.json')]);if(TI)for(const b of BL)for(const r of b[4])for(let i=2;i<r.length;i++)r[i]+=r[i-2];// the light detail's buildings come as steps from point to point
+// a light detail reads the ground layers in squares (layers_p.json and lay_*.json, from tools/split-data.mjs): the ones around the camera first, the rest after the first picture.
+// Its lists (layers, buildings, streets) come with the old-city, river, Tahrir, Gezira and Harb Square corrections already made (patch_meta.json holds what else they leave behind),
+// so none of those files is needed for the first picture; the river, Tahrir and Gezira are built after it unless the camera is near them. 'ours' and 'full' read the originals.
+const TI=dt0.name!=='full'&&o.data!=='ours'?await get('layers_idx.json').catch(()=>null):null;
+const [LY,BL,ST,PM]=await Promise.all([get(TI?'layers_p.json':'layers.json'),get(TI?'buildings_p.json':'buildings.json'),get(TI?'streets_p.json':'streets.json'),TI?get('patch_meta.json'):null]);if(TI){for(const b of BL)for(const r of b[4])for(let i=2;i<r.length;i++)r[i]+=r[i-2];for(const e of ST){const r=e[4];for(let i=2;i<r.length;i++)r[i]+=r[i-2]}}// the light detail's buildings and streets come as steps from point to point
 // loadCity({data:'ours'}): the Downtown buildings and ground of builder/ instead of the guessed ones (data/ours/ours.js, fetched only on request)
 const OU=o.data==='ours'?await import('./data/ours/ours.js').then(m=>m.loadOurs(get)).catch(e=>{console.error('data:ours failed, using theirs',e);return null}):null,orig=OU?BL.map(b=>b[4][0]):null;let dead=null;
-const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));if(TI)L.walk=[[],[]];// the old-city fix draws its paths into this one
+const L=Object.fromEntries(LY.map(r=>[r[0],r.slice(1)]));if(TI){L.walk=L.walk||[[],[]];L.trees0=[[]];L.boats=[Object.assign([],{push(){return 0}})];L.paved=pavedAt(PM.paved);L.harbP=PM.harbP;TYPE_AT.push(...PM.types)}// the old-city fix draws its paths into the walking layer
 // the old-city fixes (oldcity.js): Al-Muizz Street south of Al-Azhar, and the footprints that stood on it
-const OC=await get('oldcity.json').catch(e=>{console.warn('oldcity.json:',e);return null}),ocDead=OC?applyOldCity(OC,{ST,L,BL}):null;
-const nileD=await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L,part:!!TI});
-const TQ=await prepTahrir({get,L,BL,ST,phone});
-await prepGezira({get,L,BL,phone});
-const harb=await loadHarb({get,L,BL});
+const OC=await get('oldcity.json').catch(e=>{console.warn('oldcity.json:',e);return null}),ocDead=TI?new Set(PM.dead):OC?applyOldCity(OC,{ST,L,BL}):null;
+let nileD=TI?null:await prepNile({get,L,BL,phone});const treeD=await prepTrees({get:withOpera(get),L,part:!!TI});
+const TQ=TI?tahrirLite(PM.tahrir):await prepTahrir({get,L,BL,ST,phone});
+if(!TI)await prepGezira({get,L,BL,phone});
+const harb=TI?null:await loadHarb({get,L,BL});
+// where the camera is looking, and how far it can see: a light detail builds the river, Tahrir and Gezira only when they are that close (or after the first picture)
+const nearTo=(()=>{const c=cam.position,g=(o.focus||c),k=clamp((c.y-25)/500,0,1),far=((3000+(phone?4500:7500)*k)+Math.max(0,c.y-500)*2.6)*dt0.drawDistance+500,
+ box=(a,i0,i1,sx)=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=i0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);z0=Math.min(z0,a[i+1]);z1=Math.max(z1,a[i+1])}return[x0/10,x1/10,-z1/10,-z0/10]},
+ d=(b,p)=>Math.hypot(Math.max(b[0]-p.x,0,p.x-b[1]),Math.max(b[2]-p.z,0,p.z-b[3]));
+ return{tahrir:()=>!TI||Math.min(d(box(PM.tahrir.cut.flat(),0),c),d(box(PM.tahrir.cut.flat(),0),g))<far,gezira:()=>!TI||Math.min(d(box(PM.gezArea,0),c),d(box(PM.gezArea,0),g))<far+300,
+  nile:()=>{if(!TI)return true;const a=L.nile[0];for(let i=0;i<a.length;i+=2){const x=a[i]/10,z=-a[i+1]/10;if(Math.hypot(x-c.x,z-c.z)<far+300||Math.hypot(x-g.x,z-g.z)<far+300)return true}return false}}})();
 const shade=(m,vh,vb,fh,fb,fe='')=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(s.fragmentShader.includes('lights_physical_fragment'))s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',X.GL_NORMAL).replace('#include <roughnessmap_fragment>',X.GL_ROUGH).replace('#include <metalnessmap_fragment>',X.GL_METAL).replace('#include <aomap_fragment>',X.GL_AO);
  s.vertexShader='uniform float uTime;\n'+vh+'varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vb);
  s.fragmentShader='uniform float uTruth,uNight,uTime;varying vec3 vP;\n'+NOISE+(phone?X.GL_HEAD.replace('return mix(a,b,.42);','return a;').replace(',b=tx(p.yx/(s*3.7)+.37,l);',';'):X.GL_HEAD)+fh+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+fb).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+fe)};
@@ -100,10 +108,11 @@ const flatFor=(k,[xy,ix])=>{if(OU&&k!=='nile'&&k!=='pond')[xy,ix]=OU.refine(xy,i
  for(const a of by.values()){const h=new T.BufferGeometry();h.setAttribute('position',g.attributes.position);h.setAttribute('normal',g.attributes.normal);h.setIndex(a);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of a){x0=Math.min(x0,p[v*3]);x1=Math.max(x1,p[v*3]);z0=Math.min(z0,p[v*3+2]);z1=Math.max(z1,p[v*3+2])}h.boundingSphere=new T.Sphere(new T.Vector3((x0+x1)/2,f.y,(z0+z1)/2),Math.hypot(x1-x0,z1-z0)/2+30);layer(k,h)}};
 // the city arrives in parts, and each part brings its own small piece of every ground layer. Once all is there the small pieces become one, so the whole layer takes one draw instead of fourteen
 const layers=[],layer=(k,g)=>{const m=fogged(flatGeo(k,g));layers.push(m)};
-const joinLayers=()=>{const by=new Map();for(const m of layers){const n=m.geometry.index.count/3,q=nearSet.find(q=>q.m===m);if(n>(dt0.name==='full'?4500:500)||m.parent!==S||!q)continue;let a=by.get(m.material);if(!a)by.set(m.material,a=[]);a.push([m,q])}
- for(const [mat,l] of by){if(l.length<2)continue;let nv=0,ni=0;const map=l.map(([m])=>{const u=new Map(),I=m.geometry.index;for(let i=0;i<I.count;i++){const v=I.getX(i);if(!u.has(v))u.set(v,u.size)}nv+=u.size;ni+=I.count;return u}),p=new Float32Array(nv*3),n=new Float32Array(nv*3),ix=new Uint32Array(ni);let b=0,j=0;
+// blk (metres): a light detail joins the pieces within one block of ground into one, as squares arrive, so a street takes a few draws and not dozens
+const joinLayers=blk=>{const by=new Map();for(const m of layers){const n=m.geometry.index.count/3,q=nearSet.find(q=>q.m===m);if(n>(blk?60000:dt0.name==='full'?4500:500)||m.parent!==S||!q)continue;const key=blk?m.material.id+':'+Math.floor(q.x/blk)+','+Math.floor(q.z/blk):m.material;let a=by.get(key);if(!a)by.set(key,a=[]);a.push([m,q])}
+ for(const l of by.values()){if(l.length<2)continue;const mat=l[0][0].material;let nv=0,ni=0;const map=l.map(([m])=>{const u=new Map(),I=m.geometry.index;for(let i=0;i<I.count;i++){const v=I.getX(i);if(!u.has(v))u.set(v,u.size)}nv+=u.size;ni+=I.count;return u}),p=new Float32Array(nv*3),n=new Float32Array(nv*3),ix=new Uint32Array(ni);let b=0,j=0;
   l.forEach(([m],k)=>{const P=m.geometry.attributes.position,N=m.geometry.attributes.normal,I=m.geometry.index;for(const [v,t] of map[k]){const o=(b+t)*3;p[o]=P.getX(v);p[o+1]=P.getY(v);p[o+2]=P.getZ(v);n[o]=N.getX(v);n[o+1]=N.getY(v);n[o+2]=N.getZ(v)}for(let i=0;i<I.count;i++)ix[j++]=b+map[k].get(I.getX(i));b+=map[k].size});
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(new T.BufferAttribute(ix,1));g.computeBoundingSphere();g.boundingSphere.radius+=30;const m=new T.Mesh(g,mat);m.renderOrder=l[0][0].renderOrder;m.receiveShadow=true;S.add(m);fogged(m);for(const [o,q] of l){S.remove(o);nearSet.splice(nearSet.indexOf(q),1)}}layers.length=0;nearN=-1;shR=0;dirty=3};
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(new T.BufferAttribute(ix,1));g.computeBoundingSphere();g.boundingSphere.radius+=30;const m=new T.Mesh(g,mat);m.renderOrder=l[0][0].renderOrder;m.receiveShadow=true;S.add(m);fogged(m);for(const [o,q] of l){S.remove(o);o.geometry.dispose();nearSet.splice(nearSet.indexOf(q),1);if(blk)layers.splice(layers.indexOf(o),1)}if(blk)layers.push(m)}if(!blk)layers.length=0;nearN=-1;shR=0;dirty=3};
 const flat=(k,y,col,rough,test,fb)=>{const make=lift=>shade(new T.MeshStandardMaterial({color:col,roughness:rough,depthTest:test||!!lift,depthWrite:test,polygonOffset:!!lift,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),'',wp,'',fb);FL[k]={y,ord:ord++,make,mat:make()};if(L[k]&&L[k][1].length)flatFor(k,L[k])};
 await breath();flat('outer',-.15,0xb09a78,1,true,'diffuseColor.rgb*=.8+ns(vP.xz*.004)*.25+ns(vP.xz*.05)*.12;');
 flat('nile',-3.5,0x59603f,.08,true,'vec2 e=fwidth(vP.xz);float fw=max(e.x,e.y),n1=1.-smoothstep(.5,5.,fw),n2=1.-smoothstep(3.,26.,fw);vec2 w=(texture2D(uWat,vP.xz/7.+vec2(uTime*.021,-uTime*.013)).xy-.5)*.42*n1+(texture2D(uWat,vP.zx/2.3-uTime*.03).xy-.5)*.22*n1+(texture2D(uWat,vP.xz/41.-uTime*.006).xy-.5)*.34*n2;w*=.20+.5*smoothstep(.3,.7,ns(vP.xz*.012+uTime*.01));gN=normalize(vec3(w.x,1.,w.y));gR=mix(.10,.30,smoothstep(.6,18.,fw));diffuseColor.rgb*=vec3(.42,.50,.42)*(.8+.35*ns(vP.xz*.006)+.12*ns(vP.xz*.05));');FL.nile.mat.metalness=.12;
@@ -120,16 +129,16 @@ flat('rail',0,0x4d443b,1,false,'diffuseColor.rgb*=.8+.4*step(.5,fract((vP.x+vP.z
 flat('major',0,0x454545,.9,false,'vec3 du=vec3(.27,.225,.165)*tx(vP.xz/4.,6.);float dn=ns(vP.xz*.12)*.6+ns(vP.xz*.9)*.25+ns(vP.xz*5.)*.15;float pa=ns(vP.xz*.17);diffuseColor.rgb*=tx2(vP.xz,4.,3.4)*(.78+.34*ns(vP.xz*.25))*(1.-.24*smoothstep(.60,.64,pa));bmp(vP.xz/3.4,4.,.035);float oil=smoothstep(.70,.86,ns(vP.xz*.75)*.65+ns(vP.xz*3.1)*.35);diffuseColor.rgb*=1.-.4*oil;gR=mix(.95,.86,oil);diffuseColor.rgb=mix(diffuseColor.rgb,du,smoothstep(.62,.95,dn)*.28);');
 flat('walk',0,0x54514d,.9,false,'vec3 du=vec3(.27,.225,.165)*tx(vP.xz/4.,6.);float dn=ns(vP.xz*.12)*.6+ns(vP.xz*.9)*.25+ns(vP.xz*5.)*.15;float pa=ns(vP.xz*.17);diffuseColor.rgb*=tx2(vP.xz,4.,3.4)*(.78+.34*ns(vP.xz*.25))*(1.-.24*smoothstep(.60,.64,pa));bmp(vP.xz/3.4,4.,.035);float oil=smoothstep(.70,.86,ns(vP.xz*.75)*.65+ns(vP.xz*3.1)*.35);diffuseColor.rgb*=1.-.4*oil;gR=mix(.95,.86,oil);diffuseColor.rgb=mix(diffuseColor.rgb,du,smoothstep(.46,.86,dn)*.45);');
 // the squares of the big ground layers: [i,j] is the 1 km square (x east, z south) as the files name it
-const TL=TI?(()=>{const C=TI.cell,all=TI.cells.map(([i,j])=>({i,j,st:0,x:(i+.5)*C,z:(j+.5)*C})),dist=(q,x,z)=>Math.hypot(Math.max(Math.abs(q.x-x)-C/2,0),Math.max(Math.abs(q.z-z)-C/2,0)),
-  one=async(q,boot)=>{q.st=1;try{const d=await get(`lay_${q.i}_${q.j}.json`);for(const k in d)if(FL[k])flatFor(k,d[k]);q.st=2;if(!boot){nearN=-1;shR=0;dirty=3}}catch(e){q.st=0;q.no=performance.now()+6000;console.error(e)}};let busy=0;
+let joinAt=0;const TL=TI?(()=>{const C=TI.cell,all=TI.cells.map(([i,j])=>({i,j,st:0,x:(i+.5)*C,z:(j+.5)*C})),dist=(q,x,z)=>Math.hypot(Math.max(Math.abs(q.x-x)-C/2,0),Math.max(Math.abs(q.z-z)-C/2,0)),
+  one=async(q,boot)=>{q.st=1;try{const d=await get(`lay_${q.i}_${q.j}.json`);for(const k in d)if(FL[k])flatFor(k,d[k]);q.st=2;if(!boot){nearN=-1;shR=0;dirty=3;joinAt=performance.now()+1200}}catch(e){q.st=0;q.no=performance.now()+6000;console.error(e)}};let busy=0;
   return{first:async(x,z,r)=>{await Promise.all(all.filter(q=>dist(q,x,z)<r).map(q=>one(q,true)))},
    // every picture or so: the nearest squares not yet there, two at a time, as far as the haze reaches (and 1.8 km at least)
-   step:(x,z,r)=>{if(busy>1)return;let b=null,bd=1e9;for(const q of all)if(!q.st&&!(performance.now()<q.no)){const d=dist(q,x,z);if(d<r&&d<bd){b=q;bd=d}}if(b){busy++;one(b).finally(()=>busy--)}}}})():null;
-if(TL){const f0=o.focus||cam.position;await TL.first(f0.x,f0.z,800)}
+   step:(x,z,r)=>{if(joinAt&&busy===0&&performance.now()>joinAt){joinAt=0;joinLayers(1500)}if(busy>2)return;let b=null,bd=1e9;for(const q of all)if(!q.st&&!(performance.now()<q.no)){const d=dist(q,x,z);if(d<r&&d<bd){b=q;bd=d}}if(b){busy++;one(b).finally(()=>busy--)}}}})():null;
+if(TL){const f0=o.focus||cam.position;await TL.first(f0.x,f0.z,380)}
 await breath();const wear=initWear({T,U,FL,shade,S,phone,cam,wp});
 // ---- bridges
 const BS=bridgeSolids((x,y)=>gy(x,y));
-await breath();const BR=initBridges({S,U,shade,wp,phone,gy,BS,cam,fogged}),bridges=d=>BR.add(d);bridges(L.bridges[0]);BR.clearOut(nileD,L);
+await breath();const BR=initBridges({S,U,shade,wp,phone,gy,BS,cam,fogged}),bridges=d=>BR.add(d);bridges(L.bridges[0]);BR.clearOut(nileD,L);// (a light detail has no river lists yet: only the city's)
 {const m=FL.outer.mat,o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\n {vec2 q=max(vec2(vP.x-2380.,abs(vP.z-3920.)-5560.),0.);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(0.,1500.,length(q))*smoothstep(-15500.,-12500.,vP.x)*.97);}')};m.customProgramCacheKey=()=>'outerhaze'}
 // ---- buildings, in 500 m tiles so only what is in view is drawn
 const TILE=500,tiles=new Map(),cnt={},SRC={m:0,f:0,w:0,g:1,t:1,e:2,x:3},box=new Float32Array((BL.length+300000)*4),BASE=new Float32Array(BL.length+300000),GRID=40,grid=new Map(),gk=(i,j)=>i*4096+j;
@@ -195,9 +204,9 @@ const sP=new T.Vector3(1e9,0,0);let sF=0;const stream=(ms)=>{if(tick++%20===0||s
 // ---- domes and minarets
 await breath();const culls=[],spires=[];const domes=(D,N)=>{for(let i=0;i<D.length;i+=4){const g=gy(D[i]/10,D[i+1]/10),q=D[i+2]/10;spires.push([D[i]/10,D[i+1]/10,q,g+D[i+3]/10+q*.3,q*1.1])}for(let i=0;i<N.length;i+=4){const g=gy(N[i]/10,N[i+1]/10),q=N[i+3]/10,h=N[i+2]/10;spires.push([N[i]/10,N[i+1]/10,q*1.7,g+h*.36,0],[N[i]/10,N[i+1]/10,q*.95,g+h*.83,0],[N[i]/10,N[i+1]/10,.6,g+h*.98,0])}const st=shade(new T.MeshStandardMaterial({color:0xa89474,roughness:.85}),'','vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;','','vec3 bn=abs(normalize(cross(dFdx(vP),dFdy(vP))));vec2 q=vec2(bn.x>bn.z?vP.z:vP.x,vP.y)/2.2;diffuseColor.rgb*=tx(q,3.)*(.75+.35*ns(vP.xz*.7+vP.y*.3));bmp(q,3.,.03);'),M=new T.Matrix4;
  const dp=[[1,-.1],[1,.3]];for(let k=1;k<=10;k++){const a=k*Math.PI/20;dp.push([Math.max(.001,Math.cos(a)),.3+1.1*Math.sin(a)])}dp.push([.03,1.4],[.03,1.75],[.001,1.76]);
- const dm=new T.InstancedMesh(new T.LatheGeometry(dp.map(p=>new T.Vector2(...p)),20),st,D.length/4);for(let i=0;i<D.length/4;i++){const r=D[i*4+2]/10;M.makeScale(r,r,r).setPosition(D[i*4]/10,D[i*4+3]/10+gy(D[i*4]/10,D[i*4+1]/10),-D[i*4+1]/10);dm.setMatrixAt(i,M)}
+ const dm=new T.InstancedMesh(new T.LatheGeometry(dp.map(p=>new T.Vector2(...p)),DEV.xs?12:20),st,D.length/4);for(let i=0;i<D.length/4;i++){const r=D[i*4+2]/10;M.makeScale(r,r,r).setPosition(D[i*4]/10,D[i*4+3]/10+gy(D[i*4]/10,D[i*4+1]/10),-D[i*4+1]/10);dm.setMatrixAt(i,M)}
  const mp=[[1.15,0],[1.15,.32],[1.7,.33],[1.7,.36],[.95,.37],[.9,.62],[1.45,.63],[1.45,.66],[.65,.67],[.6,.8],[.95,.81],[.95,.83],[.5,.84],[.62,.88],[.35,.93],[.06,.96],[.05,1],[.001,1]];
- const mn=new T.InstancedMesh(new T.LatheGeometry(mp.map(p=>new T.Vector2(...p)),12),st,N.length/4);for(let i=0;i<N.length/4;i++){const r=N[i*4+3]/10;M.makeScale(r,N[i*4+2]/10,r).setPosition(N[i*4]/10,gy(N[i*4]/10,N[i*4+1]/10),-N[i*4+1]/10);mn.setMatrixAt(i,M)}
+ const mn=new T.InstancedMesh(new T.LatheGeometry(mp.map(p=>new T.Vector2(...p)),DEV.xs?9:12),st,N.length/4);for(let i=0;i<N.length/4;i++){const r=N[i*4+3]/10;M.makeScale(r,N[i*4+2]/10,r).setPosition(N[i*4]/10,gy(N[i*4]/10,N[i*4+1]/10),-N[i*4+1]/10);mn.setMatrixAt(i,M)}
  for(const m of[dm,mn]){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=22;S.add(m);culls.push(nearby(m,S))}};domes(L.domes[0],L.minarets[0]);
 // ---- trees and planting: kinds, places and drawing are in trees.js
 await breath();const TRS=initTrees({S,U,shade,phone,gy,cam}),treeSets=['g','f'],trees=async arr=>{if(treeD.pending){treeD.load();await treeD.pending}return TRS.more(treeSets.shift(),arr)},treeLod=TRS.frame;TRS.lawns(L.green);
@@ -210,18 +219,24 @@ const mons=[],onF=[],base=b=>BASE[b];
 let nBuilt=0;const ready=b=>!!tiles.get(Math.floor((box[b*4]+box[b*4+2])/2/TILE)+','+Math.floor((box[b*4+1]+box[b*4+3])/2/TILE))?.m;const world={ready,built:()=>nBuilt,gy,base,T,S,U,L,BL,ST,box,grid,gk,GRID,inBuilding,walls,onLand,phone,calm,shade,mergeGeometries,cam,bridges:BS,honkBack:(x,y)=>emit('honk',{x,z:-y})};
 const LT=initLight({R,S,cam,U,world,sun});
 await breath();world.tahrir=TQ;const life=initLife(world);redetail=()=>life.refreshDetail();TRS.life(life,inBuilding);world.trees=TRS;const skyAt=X.skyMap(U,{BL,box,grid,gk,GRID});
-later(()=>treeD.load&&treeD.load().catch(e=>console.error(e)),1500);later(()=>initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e)));
+later(()=>treeD.load&&treeD.load().catch(e=>console.error(e)),1500);lateAt(4000,()=>initCats({world,life,Swarm:X.Swarm}).then(()=>{shR=0;dirty=3}).catch(e=>console.error(e)));
 BR.start(world);BR.done=()=>{for(const e of life.dbg.E)e.bk=e.rm=undefined};onF.push(()=>BR.step(F,riding));
 wear.start(world,life);
-const tq=initTahrir({...world,FL,wp,mons},TQ);onF.push(tq.frame);
-onF.push(initNile({...world,life,FL,tiles,drop},nileD).update);
-const gez=initGezira({...world,get},life);onF.push(gez.update);
+// the square, the river and the island: built here, or (a light detail with the camera far from them) a moment after the first picture
+let tq={frame(){},mats:[]},gez=null,built=false;// built: the lists below this point exist
+const startTahrir=async()=>{if(TI&&!TQ.D)TQ.D=await get('tahrir.json');tq=initTahrir({...world,FL,wp,mons},TQ);onF.push(tq.frame);if(built){shiny.push(...tq.mats);shR=0;dirty=3}emit('ready','tahrir')};
+const startNile=async()=>{if(TI){nileD=await prepNile({get,L,BL,phone,baked:true});BR.clearOut(nileD,null)}onF.push(initNile({...world,life,FL,tiles,drop},nileD).update);if(built){shR=0;dirty=3}emit('ready','nile')};
+const startGezira=async()=>{if(TI)await prepGezira({get,L,BL,phone,baked:true});gez=initGezira({...world,get},life);onF.push(gez.update);if(built){shR=0;dirty=3}emit('ready','gezira');return gez};
+let gezP=null;
+if(!TI||nearTo.tahrir())await startTahrir();else later(()=>startTahrir().catch(e=>console.error(e)),700);
+if(!TI||nearTo.nile())await startNile();else later(()=>startNile().catch(e=>console.error(e)),1400);
+if(!TI||nearTo.gezira()){gezP=startGezira();await gezP}else gezP=new Promise(r=>later(()=>startGezira().then(r,e=>{console.error(e);r(null)}),2100));
 {const AD=initAds(Object.assign(world,{life,more:()=>more,BR:typeof BR==='undefined'?null:BR}));onF.push(()=>AD.step(F,riding||flying))} // billboards
 // koshks, food carts, the landmark shops and the river's lamps light their surroundings at night
 world.lights.add((x,z,R,emit)=>{for(const e of world.stores.emitters)if(e.kind==='koshk'||e.kind==='cart'||e.kind==='landmark')emit([e.x,-e.y,e.z,e.kind==='landmark'?11:7,e.r*e.s*2.2,e.g*e.s*2.2,e.b*e.s*2.2,0,0,1,0,Math.max(1.5,e.z-gy(e.x,e.y))]);
- for(const e of life.nile.lights)if(Math.abs(e.x-x)<R&&Math.abs(e.z-z)<R){const h=e.y-gy(e.x,-e.z),k=e.strength*(h>4?30:6);emit([e.x,e.z,e.y,h>4?14:8,e.color[0]*k,e.color[1]*k,e.color[2]*k,0,0,1,0,Math.max(1.4,h)])}});
+ for(const e of life.nile?life.nile.lights:[])if(Math.abs(e.x-x)<R&&Math.abs(e.z-z)<R){const h=e.y-gy(e.x,-e.z),k=e.strength*(h>4?30:6);emit([e.x,e.z,e.y,h>4?14:8,e.color[0]*k,e.color[1]*k,e.color[2]*k,0,0,1,0,Math.max(1.4,h)])}});
 // ---- state
-let dirty=3,riding=false,flying=false,blurO=null,moto=null,bird=null,rider=null;const C=a=>new T.Color(a),mixc=(o,a,b,t)=>o.copy(C(a)).lerp(C(b),t),sunDir=new T.Vector3(.5,.7,.5);let shF=new T.Vector3(1e9,0,0),shR=0;
+built=true;let dirty=3,riding=false,flying=false,blurO=null,moto=null,bird=null,rider=null;const C=a=>new T.Color(a),mixc=(o,a,b,t)=>o.copy(C(a)).lerp(C(b),t),sunDir=new T.Vector3(.5,.7,.5);let shF=new T.Vector3(1e9,0,0),shR=0;
 let envAt=0,envT=null;const env=X.reflections(R,U),shiny=[];const reflect=()=>{envT=env(C(0xa08d70).multiplyScalar(.10+.80*Math.max(0,1-U.uNight.value)));S.environment=envT;S.environmentIntensity=.70+U.uNight.value*.25};
 // the sun rises and sets when it really does in Cairo today
 const sunT=(()=>{const d=new Date,p=prayerTimes(d.getFullYear(),d.getMonth()+1,d.getDate()),noon=p.dhuhr-1/60;return[2*noon-p.maghrib,p.maghrib]})();
@@ -261,16 +276,16 @@ const render=()=>{R.info.reset();shNow.calls=shNow.triangles=0;SP.begin();if(pos
  SP.end();if(live&&!document.hidden&&qual==='auto')SP.judge(gapT,performance.now()-t00,LV)};
 shiny.push(...tq.mats,bmat,fmat,FL.nile.mat,FL.pond.mat,...life.shiny);FL.nile.mat.envMapIntensity=1.;FL.pond.mat.envMapIntensity=1.;bmat.envMapIntensity=fmat.envMapIntensity=.9;post=initPost(R,S,cam,U,{phone,sunDir});if(post){pr=Math.min(devicePixelRatio,touch?1.7:weak?1.25:1.75);R.setPixelRatio(pr);autoQ()}if(o.quality!==undefined&&o.quality!=='auto')setQ(+o.quality);await breath();size();await breath();setTime(o.hour??16.25);await breath();
 X.loadSurfaces(U,R,small).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e));if(dt0.name==='laptop')later(()=>X.loadSurfaces(U,R,true,false).then(()=>{shR=0;envAt=0;dirty=3}).catch(e=>console.error(e)),2500);// a laptop gets the small pictures first and the better ones once it is up
-later(()=>Promise.all([X.loadWalkers(small),X.loadCars(phone)]).then(([w,c])=>{life.real(w,c,X.Swarm);shiny.push(...life.shiny);envAt=0;dirty=3}).catch(e=>console.error(e)));
-let marks=null;const lmW={tahrir:TQ,T,S,U,cam,phone,shade,wp,get,rest,mons,gy,dirty:()=>{shR=0;dirty=3}};later(()=>initLandmarks(lmW).then(async m=>{marks=world.marks=m;gez.marks(m).then(()=>{shR=0;dirty=3});shiny.push(m.mat);m.mat.envMapIntensity=.9;envAt=0;onF.push(m.frame);dirty=3;shR=0;for(const [h,r] of await get('lm_solid.json')){if(gem.old(r))continue;addB([h,'w','',0,r,9])}}).catch(e=>console.error(e)));
-later(()=>initLions({...lmW,world,solid:(h,r)=>addB([h,'w','',0,r,9])}).then(l=>{world.lions=l;shiny.push(l.mat);l.mat.envMapIntensity=1;envAt=0;onF.push(l.frame);shR=0;dirty=3}).catch(e=>console.error(e)));
-later(()=>harb.start({...lmW,shiny},()=>marks,BL).then(h=>{onF.push(h.frame);envAt=0}).catch(e=>console.error(e)));
+lateAt(500,()=>Promise.all([X.loadWalkers(small),X.loadCars(phone)]).then(([w,c])=>{life.real(w,c,X.Swarm);shiny.push(...life.shiny);envAt=0;dirty=3}).catch(e=>console.error(e)));
+let marks=null;const lmW={tahrir:TQ,T,S,U,cam,phone,shade,wp,get,rest,mons,gy,dirty:()=>{shR=0;dirty=3}};lateAt(900,()=>initLandmarks(lmW).then(async m=>{marks=world.marks=m;gezP.then(g=>g&&g.marks(m)).then(()=>{shR=0;dirty=3});shiny.push(m.mat);m.mat.envMapIntensity=.9;envAt=0;onF.push(m.frame);dirty=3;shR=0;for(const [h,r] of await get('lm_solid.json')){if(gem.old(r))continue;addB([h,'w','',0,r,9])}}).catch(e=>console.error(e)));
+lateAt(3000,()=>initLions({...lmW,world,solid:(h,r)=>addB([h,'w','',0,r,9])}).then(l=>{world.lions=l;shiny.push(l.mat);l.mat.envMapIntensity=1;envAt=0;onF.push(l.frame);shR=0;dirty=3}).catch(e=>console.error(e)));
+lateAt(3500,()=>(async()=>{const hb=harb||await loadHarb({get,L,BL,baked:true});onF.push((await hb.start({...lmW,shiny},()=>marks,BL)).frame);envAt=0;emit('ready','harbour')})().catch(e=>console.error(e)));
 // the motorcycle, the kite and the sounds are the game's: see moto-module.js and app.js
 const gem=initGem({...lmW,world,life,trees:typeof treeD==='undefined'?null:treeD,onFrame:f=>onF.push(f),solid:addB,mats:(...a)=>{for(const m of a){m.envMapIntensity=.9;shiny.push(m)}envAt=0}});
 let more=true,giza=null;const gizaDone=[];
 // the road to the pyramids arrives a little after the rest; districts:[] without 'giza' leaves it out
-if(!want0||want0.includes('giza'))later(()=>loadGiza({gem,world,changed:()=>{shR=0;dirty=3},cam,phone,T,S,U,get,rest,shade,wp,mergeGeometries,mons,gy,life,flatFor:(k,l)=>{flatFor(k,l);if(k==='green')TRS.lawns(l)},flatGeo,bank,bridges,domes,trees,setGround:f=>ground=OU?OU.wrap(f):f,addLand:r=>land.push(...r),onFrame:f=>onF.push(f),near:nearAdd,fogged,
- addSolid:addB,addBuildings:list=>{for(const b of list)addB(b);tick=0}}).then(g=>{giza=g;tick=0;shR=0;dirty=3;emit('giza');g.rest(()=>{tick=0;emit('more')}).then(()=>{more=false;joinLayers();emit('more');emit('done')}).catch(e=>console.error(e))}).catch(e=>{console.error(e);emit('gizaFailed')}),900);else{more=false;joinLayers()}
+if(!want0||want0.includes('giza'))lateAt(5000,()=>loadGiza({gem,world,changed:()=>{shR=0;dirty=3},cam,phone,T,S,U,get,rest,shade,wp,mergeGeometries,mons,gy,life,flatFor:(k,l)=>{flatFor(k,l);if(k==='green')TRS.lawns(l)},flatGeo,bank,bridges,domes,trees,setGround:f=>ground=OU?OU.wrap(f):f,addLand:r=>land.push(...r),onFrame:f=>onF.push(f),near:nearAdd,fogged,
+ addSolid:addB,addBuildings:list=>{for(const b of list)addB(b);tick=0}}).then(g=>{giza=g;tick=0;shR=0;dirty=3;emit('giza');emit('ready','giza');g.rest(()=>{tick=0;emit('more')}).then(()=>{more=false;joinLayers();emit('more');emit('done')}).catch(e=>console.error(e))}).catch(e=>{console.error(e);emit('gizaFailed')}),900);else{more=false;joinLayers()}
 // first pictures: see warm.js. Browsers that cannot prepare surfaces in the background get them piece by piece instead
 if(!/[?&]debug/.test(location.search))R.debug.checkShaderErrors=false;// asking for errors makes the page stand still until each surface is done
 F.set(cam.position.x,0,cam.position.z);F.y=gy(F.x,-F.z);if(o.focus)F.copy(o.focus);
@@ -281,7 +296,7 @@ if(warm){reflect();envAt=1;await breath();if(post)post.warm(warm);life.show(fals
 
 // ---- the city, handed over
 const api=createApi({T,gy,BL,BASE,box,grid,gk,GRID,inBuilding,onLand,BS,spires,ST,land,get,L,OC});
-if(dt.defer)later(()=>api.load().catch(e=>console.error(e)),600);else await api.load().catch(e=>console.error(e));// street names and quiet courts are not for the first picture on a light detail
+if(dt.defer)later(()=>api.load(p=>{emit('ready',p);if(p==='names')emit('names')}).catch(e=>console.error(e)),600);else await api.load(p=>{emit('ready',p);if(p==='names')emit('names')}).catch(e=>console.error(e));// street names and quiet courts are not for the first picture on a light detail
 
 frame(.016,F,cam);render();await breath();fireFirst();warm?.rest();SP.reset();
 let audio=null,hostCtx=null,hostOut=null,disposed=false;
@@ -295,7 +310,7 @@ const city={hostRenderOrder:100,streaming,setDetail,get detail(){return{...dt}},
  onSolids(f){subs.push(f);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},onSolidsRemoved:api.onSolidsRemoved,
  // for a host's game: people and traffic. Coordinates in metres, x east, z south
  keepClear(x,z,r){const k=life.keepClear(x,-z,r);return{move:(nx,nz,nr)=>k.move(nx,-nz,nr),remove:k.remove}},
- addPerson({x,z,heading=0,look,height,pose,seat}={}){const p=life.addPerson({x,y:-z,heading,look,height,pose,seat});return{move:(nx,nz,hd)=>p.move(nx,-nz,hd),face:p.face,pose:p.pose,height:p.height,remove:p.remove}},
+ addPerson({x,z,y,heading=0,look,height,pose,seat}={}){const p=life.addPerson({x,y:-z,at:y,heading,look,height,pose,seat});return{move:(nx,nz,hd,ny)=>p.move(nx,-nz,hd,ny),face:p.face,pose:p.pose,height:p.height,remove:p.remove}},
  react:(x,z,r,kind)=>life.react(x,-z,r,kind),
  marker:o=>markers.add(o),
  setTime,shade:(m,x={})=>shade(m,'',x.instanced?'vP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;':wp,'',''),
@@ -307,7 +322,7 @@ get audio(){if(!audio){const mk=()=>{if(!hostCtx){const Ctx=window.AudioContext|
  dispose(){if(disposed)return;disposed=true;athan.stop();if(snd)snd.dispose();emit('dispose');for(const ch of[...S.children])if(!pre.has(ch)&&!theirs.has(ch)){S.remove(ch);ch.traverse(q=>{q.geometry&&q.geometry.dispose&&q.geometry.dispose();const m=q.material;for(const x of Array.isArray(m)?m:m?[m]:[]){for(const k in x){const v=x[k];if(v&&v.isTexture)v.dispose()}x.dispose&&x.dispose()}})}
   post&&post.dispose&&post.dispose();T.Frustum.prototype.intersectsObject=io0;delete S.updateMatrixWorld;R.shadowMap.render=sm0;S.fog=fog0;S.environment=null;if(envT)envT.dispose&&envT.dispose();if(hostCtx)hostCtx.close().catch(()=>{})}};
 // what the game, which lives on the same pieces, may reach: not part of the interface, and free to change
-city.core={removeB,S,R,cam,spires,U,L,BL,BASE,box,grid,gk,GRID,ST,world,life,TRS,BS,BR,tq,gez,AD:world.ads,LT,gem,tiles,meshes,mons,onF,shiny,land,cnt,gy,inBuilding,onLand,shade,wp,get,rest,breath,stream,hemi,sun,sunDir,
+city.core={removeB,S,R,cam,spires,U,L,BL,BASE,box,grid,gk,GRID,ST,world,life,TRS,BS,BR,get tq(){return tq},get gez(){return gez},AD:world.ads,LT,gem,tiles,meshes,mons,onF,shiny,land,cnt,gy,inBuilding,onLand,shade,wp,get,rest,breath,stream,hemi,sun,sunDir,
  lmW,mergeGeometries,nearAdd,flatFor,flatGeo,bank,domes,TQ,treeD,X,
  get post(){return post},get giza(){return giza},get more(){return more},get SP(){return SP},get warm(){return warm},get marks(){return marks},get lite(){return lite},get oops(){return oopsN},get scl(){return scl},get dyn(){return dyn},set dyn(v){dyn=v;if(!v)life.lighten()},get expo(){return expo},set expo(v){expo=v},get drawn(){return drawn},get tick(){return tick},
  redraw:(sh=true,e=false)=>{if(sh)shR=0;if(e)envAt=0;dirty=3},weak,touch,phone,calm};

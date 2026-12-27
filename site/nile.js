@@ -7,7 +7,7 @@ import {keepAlpha} from './post.js';
 const WL=-3.5,NAT=0,REV=1,QUAY=2,WALK=3,TAU=Math.PI*2;
 const hs=(a,b=0)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
 // before the city is built: river trees join the city's trees, the old placeholder boats go, and boats that the map calls "buildings" are not drawn as blocks
-export async function prepNile({get,L,BL,phone}){const D=await get('nile.json'),t=D.trees,o=L.trees0[0];for(let i=0,k=0;i<t.length;i+=3,k++)if(!phone||k%5<3)o.push(t[i],t[i+1],t[i+2]);
+export async function prepNile({get,L,BL,phone,baked}){const D=await get('nile.json');if(baked)return D;const t=D.trees,o=L.trees0[0];for(let i=0,k=0;i<t.length;i+=3,k++)if(!phone||k%5<3)o.push(t[i],t[i+1],t[i+2]);
  L.boats=[Object.assign([],{push(){return 0}})];for(const b of BL)if(wet(D,b[4][0]))b[5]=9;return D}
 const wet=(D,r)=>{const x=r[0]/10,y=r[1]/10;for(const [a,b] of D.wet)if(Math.abs(x-a)<60&&Math.abs(y-b)<60){let X=0,Y=0,n=r.length/2;for(let i=0;i<r.length;i+=2){X+=r[i]/10/n;Y+=r[i+1]/10/n}if(Math.hypot(X-a,Y-b)<14)return true}return false};
 // ---- a small modeller: flat or smooth faces, each corner with a colour, a surface kind and two numbers for the shader

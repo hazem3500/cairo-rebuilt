@@ -85,3 +85,23 @@ const q=api.solidsNear(0,0,40)[0];if(q){const r=api.raycast({x:q.ring[0]-30,y:q.
   const s=api.solidOf(b);if(api.buildingId(x,z)!==b||api.buildingId(b)!==b||api.buildingId(s)!==b||api.buildingId(1e9)!==-1||api.buildingId(x+1e5,z)!==-1||api.buildingId({})!==-1)fail('buildingId');else console.log('removeBuilding: a building is found by point, number or solid')}
 }
 console.log(process.exitCode?'api test FAILED':'api test passed');
+
+// ---- deferred parts: nothing may throw or stay wrong while they load
+{
+ // (1) a street asked about before the names arrive is not remembered as nameless
+ const api2=createApi({T,gy:()=>0,BL,BASE,box,grid,gk,GRID,inBuilding,onLand:()=>true,BS,spires:[],ST,land:L.bank[0],get:async f=>J(f),L,OC});
+ const before=api2.streetsNear(0,0,150),at0=api2.streetAt(0,0);
+ if(before.some(s=>s.name)||at0.name!=='')fail('names before they are loaded');
+ const seen=[];await api2.load(p=>seen.push(p));
+ if(!seen.includes('names')||!seen.includes('quiet'))fail('load reports each part as it arrives: '+seen);
+ if(!api2.streetsNear(0,0,150).some(s=>s.name))fail('streetsNear kept "no name" from before the names arrived');
+ else console.log('names: asked early, answered once they arrive');
+ // (2) keepClear and (4) a person at a height, on the crowd as it is before its models are there
+ const S=new Proxy(function(){},{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:S,apply:()=>S}),fn=()=>{},P=[{e:0,px:5,py:5,g:[],i:0}];P[0].g=[P[0]];
+ const {initCrowd}=await import('../site/crowd.js');
+ const crowd=initCrowd({P,NP:1,E:[],K:[],rnd:Math.random,pick:a=>a[0],phone:false,still:fn,part:fn,B:S,CY:S,T,mergeGeometries:fn,at:fn,project:fn,nearEdges:()=>[],near:()=>[],H1:new Map,H2:new Map,add:fn,roomAt:fn,offP:fn,parks:[],inBuilding:()=>false,onLand:()=>true,gy:()=>0,solid:fn,post:fn,crossRoad:fn,hang:fn,sg:fn,ang:fn,unseen:fn,ramp:fn,clr:fn,place:fn,hide:c=>{if(!c)throw new Error('hide with no models')},node:fn,nk:fn,setC:fn,col:fn,w:{L:new Proxy({},{get:()=>[[],[]]}),U:{},BL:[],life:{}}});
+ try{crowd.evict(()=>true);if(P[0].e!==-1)fail('keepClear should send the person away');else console.log('keepClear: fine before the people have loaded')}catch(e){fail('keepClear threw before the people loaded: '+e.message)}
+ const on=crowd.addPerson({x:1,y:2,at:14.2,pose:'wave'}),ground=crowd.addPerson({x:1,y:2});
+ if(crowd.hosts[0].fz!==14.2||crowd.hosts[0].pose!=='wave'||crowd.hosts[1].fz!==undefined)fail('addPerson height');
+ on.move(3,4,0,20);if(crowd.hosts[0].fz!==20)fail('move to a height');on.move(3,4,0,-Infinity);if(crowd.hosts[0].fz!==undefined)fail('move back to the ground');
+ if(!process.exitCode)console.log('addPerson: a height of its own, wave pose, back to the ground');ground.remove()}

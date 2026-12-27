@@ -16,6 +16,11 @@ try{for(const view of(opt.views||'desktop,phone').split(',')){
   const name=view+'-'+detail.replace(/[^a-z0-9]+/gi,'_');
   if(view==='phone')await ab('set','viewport','390','844','3');else await ab('set','viewport','1280','800','2');
   await ab('open',`http://127.0.0.1:${port}/go?${encodeURIComponent(`/bench.html?${qs}`)}`);
+  if(opt.walk){// two street-level pictures a second apart while the camera walks: tools/bench.mjs --walk (&speed=6)
+   const wq=new URLSearchParams(qs);wq.set('walk','1');if(opt.speed)wq.set('speed',opt.speed);await ab('open',`http://127.0.0.1:${port}/go?${encodeURIComponent(`/bench.html?${wq}`)}`);
+   let ok=false;const t=Date.now();while(Date.now()-t<(+opt.timeout||200)*1000){await nap(2000);let s='';try{s=await ab('eval','window.__bench&&window.__bench.walking?"1":""')}catch(e){s=''}if(s&&s!=='""'){ok=true;break}}
+   if(ok){await nap(2500);const w=[];for(const k of['a','b']){const at=await ab('eval','JSON.stringify(window.__bench.walkAt)').catch(()=>'');await ab('screenshot',`${out}/${name}-street-${k}.png`);w.push(at);await nap(1000)}runs.push({name:name+'-walk',walk:w});console.log(name,'walk',w.join(' '))}else console.log(name,'walk: never started');
+   continue}
   let res=null;const t=Date.now();while(Date.now()-t<(+opt.timeout||200)*1000){await nap(2000);let s='';try{s=await ab('eval','window.__bench&&window.__bench.done?JSON.stringify(window.__bench):""')}catch(e){s=''}if(s&&s!=='""'){res=JSON.parse(JSON.parse(s)||s);break}}
   if(!res){let e='';try{e=await ab('eval','JSON.stringify(window.__bench||{})')}catch{}res={failed:true,partial:e}}
   try{await ab('screenshot',`${out}/${name}.png`)}catch(e){}

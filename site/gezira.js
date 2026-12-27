@@ -5,18 +5,20 @@ import * as T from 'three';
 const TAU=Math.PI*2,FAR=-3e6;let D=null;
 // right kind of building for the mapped blocks that stay (x, y, kind): 5 Belle Epoque, 6 1960s concrete
 export const TYPE_AT=[];
+const inR=(A,x,y)=>{let c=false;for(let i=0,j=A.length-2;i<A.length;j=i,i+=2)if((A[i+1]>y)!==(A[j+1]>y)&&x<(A[j]-A[i])*(y-A[i+1])/(A[j+1]-A[i+1])+A[i])c=!c;return c};
+export const pavedAt=P=>(x,y,r)=>inR(P[r>2?1:0],x*10,y*10);
 // the trees, hedges and flower beds of the Opera grounds (gz_trees.json, from gz_opera_plan.py) take the place of whatever trees.json has inside that outline
 export const withOpera=get=>async f=>{if(f!=='trees.json'&&f!=='trees_c.json')return get(f);const [d,o]=await Promise.all([get(f),get('gz_trees.json')]),c=d.c,Z=o.z,un=(b,A)=>new A(Uint8Array.from(atob(b),v=>v.charCodeAt(0)).buffer),en=a=>{const u=new Uint8Array(a.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},
  inZ=(x,y)=>{let r=false;for(let i=0,j=Z.length-2;i<Z.length;j=i,i+=2)if((Z[i+1]>y)!==(Z[j+1]>y)&&x<(Z[j]-Z[i])*(y-Z[i+1])/(Z[j+1]-Z[i+1])+Z[i])r=!r;return r},P=un(c.p,Int32Array),Q=un(c.q,Uint8Array),l=un(c.l,Int32Array),p=[],q=[],k=[];
  for(let i=0;i<c.n;i++)if(!inZ(P[i*2],P[i*2+1])){p.push(P[i*2],P[i*2+1]);for(let j=0;j<5;j++)q.push(Q[i*5+j])}for(let i=0,n;i<l.length;i+=n){n=l[i]===0?5:4;if(!inZ(l[i+1],l[i+2]))for(let j=0;j<n;j++)k.push(l[i+j])}
  for(const v of un(o.p,Int32Array))p.push(v);for(const v of un(o.q,Uint8Array))q.push(v);for(const v of un(o.l,Int32Array))k.push(v);d.c={n:p.length/2,p:en(Int32Array.from(p)),q:en(Uint8Array.from(q)),l:en(Int32Array.from(k))};return d};
 // before the city is built: the old blocks on club and park land go, their solid outlines are replaced by those of the new models, and the trees are replanted
-export async function prepGezira({get,L,BL,phone}){D=await get('gezira.json');const kill=new Set(D.kill.map(k=>k[0]+','+k[1]));
+export async function prepGezira({get,L,BL,phone,baked}){D=await get('gezira.json');if(baked)return D;const kill=new Set(D.kill.map(k=>k[0]+','+k[1]));
  for(const b of BL)if(kill.has(b[4][0][0]+','+b[4][0][1])){b[4]=[[FAR,FAR,FAR+9,FAR,FAR+9,FAR+9]];b[0]=1;b[2]='';b[5]=9}
  for(const [h,r] of D.solid)BL.push([h,'w','',0,r,9]);TYPE_AT.push(...D.types);
  const A=D.area,inA=(x,y)=>{let c=false;for(let i=0,j=A.length-2;i<A.length;j=i,i+=2)if((A[i+1]>y)!==(A[j+1]>y)&&x<(A[j]-A[i])*(y-A[i+1])/(A[j+1]-A[i+1])+A[i])c=!c;return c};
  // the Opera's paved forecourt has no kerbs, and its grounds no street stalls, carts or overhead cables
- const inR=(A,x,y)=>{let c=false;for(let i=0,j=A.length-2;i<A.length;j=i,i+=2)if((A[i+1]>y)!==(A[j+1]>y)&&x<(A[j]-A[i])*(y-A[i+1])/(A[j+1]-A[i+1])+A[i])c=!c;return c};L.paved=(x,y,r)=>inR(D.paved[r>2?1:0],x*10,y*10);
+ L.paved=pavedAt(D.paved);
  const t=L.trees0[0],o=[];for(let i=0;i<t.length;i+=3)if(!inA(t[i],t[i+1]))o.push(t[i],t[i+1],t[i+2]);for(let i=0,k=0;i<D.trees.length;i+=4,k++)if(!phone||k%5<3)o.push(D.trees[i],D.trees[i+1],D.trees[i+2]);L.trees0[0]=o;
  const d=L.domes[0],e=[];for(let i=0;i<d.length;i+=4)if(!inA(d[i],d[i+1]))e.push(d[i],d[i+1],d[i+2],d[i+3]);L.domes[0]=e;L.minarets[0]=L.minarets[0].filter((v,i,a)=>{const j=i-i%4;return Math.hypot(a[j]-D.mosque[0],a[j+1]-D.mosque[1])>300});return D}
 // ==== the ground: one sheet, each patch carries its kind, a variant and its own frame, so that pitch lines, lanes and bays are worked out in the shader

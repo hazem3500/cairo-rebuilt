@@ -3,10 +3,16 @@ import {rg,ri} from './lod.js';
 // ringed by four ram sphinxes, the paved and planted plazas, the garden on the garage roof, and the fronts that face them.
 // tahrir.json is made by build_tahrir.py. prepTahrir() corrects the map data before the city is built from it; initTahrir() draws the square.
 const inR=(r,x,y)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!==(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
+// the questions the rest of the city asks of the square (what is renewed ground, what is bare); they need only the outlines, not the models
+const geo=({cut,bare})=>{const cbox=cut.map(r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]});
+ const inCut=(x,y)=>{for(let i=0;i<cut.length;i++){const b=cbox[i];if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]&&inR(cut[i],x,y))return true}return false};
+ return{inCut,area:(x,y)=>inCut(x*10,y*10),bare:(x,y)=>inCut(x*10,y*10)&&bare.some(p=>inR(p[0],x*10,y*10)&&!p.slice(1).some(h=>inR(h,x*10,y*10)))}};
+// tools/split-data.mjs keeps these three for the light details; the models (tahrir.json) come after the first picture and are put on as Q.D
+export const tahrirMeta=Q=>({cut:Q.D.cut,bare:Q.D.bare,posts:Q.posts});
+export const tahrirLite=m=>{const g=geo(m);return{D:null,posts:m.posts,area:g.area,bare:g.bare}};
 export async function prepTahrir({get,L,BL,ST,phone}){
  let D;try{D=await get('tahrir.json')}catch(e){console.error(e);return null}
- const cut=D.cut,cbox=cut.map(r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]});
- const inCut=(x,y)=>{for(let i=0;i<cut.length;i++){const b=cbox[i];if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]&&inR(cut[i],x,y))return true}return false};
+ const {inCut,area,bare}=geo(D),cut=D.cut;
  // streets take their real width and line
  for(const [i,x,y,c,w,p] of D.streets){const ok=e=>e&&!e[3]&&e[4][0]===x&&e[4][1]===y,k=ok(ST[i])?i:ST.findIndex(ok);if(k<0)continue;const o=ST[k];ST[k]=[c,w,c?o[2]:0,0,p,...(c?o.slice(5):[])]}
  // buildings that are gone, or modelled here: the name stays findable, the box goes
@@ -19,11 +25,11 @@ export async function prepTahrir({get,L,BL,ST,phone}){
  if(L.signs)L.signs[0]=L.signs[0].filter(s=>!inCut(s[0],s[1])&&!inGone(s[0],s[1],30));
  const posts=[];for(const k of['lamp','signal','bollard','olive','shrub','metro']){const l=D.inst[k]?.l||[];for(let i=0;i<l.length;i+=4)posts.push([l[i],l[i+1],k==='shrub'?.5:k==='olive'?.3:.13])}
  // area: the renewed ground. bare: its roads, traffic islands and the round island, where nothing may be put down
- return{D,posts,area:(x,y)=>inCut(x*10,y*10),bare:(x,y)=>inCut(x*10,y*10)&&D.bare.some(p=>inR(p[0],x*10,y*10)&&!p.slice(1).some(h=>inR(h,x*10,y*10)))};
+ return{D,posts,area,bare};
 }
 const inflate=async b64=>{const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
 export function initTahrir({T,S,U,FL,shade,cam,phone,wp,mons,lights,uv2},Q){
- if(!Q)return{frame(){},mats:[]};const D=Q.D;
+ if(!Q||!Q.D)return{frame(){},mats:[]};const D=Q.D;
  const decode=async q=>{const b=await inflate(q.d),n=q.nv,t=q.nt*3,p=new Float32Array(n*3),w=new Float32Array(n*2),c=new Uint8Array(n*4),m=new Uint8Array(n*4),nr=new Int8Array(n*4);let o=0;
   for(let k=0;k<5;k++){let v=0;for(let i=0;i<n;i++){v=(v+(b[o+i]|b[o+n+i]<<8))<<16>>16;if(k<3)p[i*3+k]=v*q.s;else w[i*2+k-3]=v/64}o+=n*2}
   for(let k=0;k<11;k++){let v=0;for(let i=0;i<n;i++){v=v+b[o+i]&255;if(k<3)nr[i*4+k]=v<<24>>24;else if(k<5)m[i*4+k-3]=v;else if(k<9)c[i*4+k-5]=v;else m[i*4+k-7]=v}o+=n}

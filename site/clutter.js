@@ -2,7 +2,7 @@
 import {fetch} from './base.js';
 // bag piles, kerbs and posters. Nothing here moves: it is worked out once per street and per building, cached, and
 // refilled from life.js's detail(). Solid pieces are kept in a small grid that people, cats and the motorcycle test.
-import {split,rg,ri,DEV} from './lod.js';
+import {split,rg,ri,DEV,gate} from './lod.js';
 import {hi,floors,isShop} from './facade.js';
 import {trashAt} from './open.js';
 import {KIND,vendorModels,tagMaterial,initVendors} from './vendors.js';
@@ -172,7 +172,7 @@ const HOME=[[30.04417,31.236043],[30.047954,31.262595],[30.047773,31.238645],[30
 export function initClutter(w,X){
 const {T,S,U,gy,base,BL,box,grid,gk,GRID,inBuilding,walls,onLand,phone,mergeGeometries}=w,{E,at,nearEdges,project,crossRoad,roomAt,laneAt,flow,parks,side}=X;
 const O=models(T,mergeGeometries,phone),M=materials(w),G=new T.Group();S.add(G);
-fetch(phone?'posters_s.webp':'posters.webp').then(r=>{if(!r.ok)throw Error('posters');return r.blob()}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(b=>{const t=new T.Texture(b);Object.assign(t,{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:4,needsUpdate:true});U.uPost.value=t}).catch(e=>console.error(e));
+gate.p.then(()=>fetch(phone?'posters_s.webp':'posters.webp')).then(r=>{if(!r.ok)throw Error('posters');return r.blob()}).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(b=>{const t=new T.Texture(b);Object.assign(t,{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:4,needsUpdate:true});U.uPost.value=t}).catch(e=>console.error(e));
 // shadows shrink away together with whatever throws them
 const dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dep.onBeforeCompile=s=>{s.uniforms.uDet=U.uDet;s.vertexShader='attribute vec4 iM;uniform vec3 uDet;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed*=1.-smoothstep(iM.z*.72,iM.z,distance(instanceMatrix[3].xz,uDet.xy));')};dep.customProgramCacheKey=()=>'clutter-depth';
 // one instanced mesh per kind of thing: [most on a phone, most on a desktop, how much of the detail radius it reaches, casts shadows]

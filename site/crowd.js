@@ -74,7 +74,7 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
  dress(i,{top,bot,scarf=[1,1,1],hair=[1,1,1],skin,fat=0,pat=0,ps=20,dark=0,spat=0}){this.look.set([...top,pat,...bot,0,...scarf,spat,...hair,0,...skin,0,fat*.05,ps,dark,0],i*LK*4);this.lt.needsUpdate=true}
  give(i,a,c){this.acc[i]|=1<<a;if(c)this.ac.set(c,(i*this.am.length+a)*3)}
  take(i,a){this.acc[i]&=~(1<<a)}
- flush(cam){const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10],M=this.mats,pl=DEV.pl,N2=(this.near*Math.max(.45,pl))**2,M2=(70*pl)**2,F2=this.far**2,A2=(this.farA*Math.max(.5,pl))**2,na=this.am.length;for(const l of this.m){l[0].count=l[1].count=0;if(l[2])l[2].count=0}for(const m of this.am)m.count=0;
+ flush(cam){const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10],M=this.mats,pl=DEV.pl,N2=(this.near*Math.max(.45,pl))**2,M2=((DEV.xs?42:70)*pl)**2,F2=this.far**2,A2=(this.farA*Math.max(.5,pl))**2,na=this.am.length;for(const l of this.m){l[0].count=l[1].count=0;if(l[2])l[2].count=0}for(const m of this.am)m.count=0;
   for(let i=0;i<this.count;i++){const o=i*16;if(M[o+5]===0)continue;const dx=M[o+12]-cx,dy=M[o+13]+.9-cy,dz=M[o+14]-cz,d=dx*dx+dy*dy+dz*dz;if(d>F2)continue;if(d>150&&dx*fx+dy*fy+dz*fz<-3)continue;const kd=this.kinds[this.kind[i]],l=this.m[this.kind[i]];let m=l[d<N2?0:pl<1&&l.length>2&&d>M2?2:1];if(m.count>=m.instanceMatrix.count)m=l[1];
    const ca=this.cl[this.ca[i]],cb=this.cl[this.cb[i]],ra=ca.row+this.ta[i]*ca.f,rb=cb.row+this.tb[i]*cb.f,w=this.mx[i],mx=w*w*(3-2*w),p=i*3,pm=this.pm,vx=M[o+12]-pm[p],vy=M[o+13]-pm[p+1],vz=M[o+14]-pm[p+2],ok=vx*vx+vy*vy+vz*vz<9;
    this.put(m,o,i,ra,rb,mx,this.fd[i],ok?vx:0,ok?vy:0,ok?vz:0);if(d<A2&&this.acc[i])for(let a=0;a<na;a++)if(this.acc[i]>>a&1){const q=this.am[a];if(q.count<q.instanceMatrix.count){{const c=q.count*27+24,s=(i*na+a)*3,X=q.pk.array;X[c]=this.ac[s];X[c+1]=this.ac[s+1];X[c+2]=this.ac[s+2]}const t=Math.min(1,(this.farA-Math.sqrt(d))/(this.farA*.2));this.put(q,o,kd.col+q.bone*3,ra,rb,mx,this.fd[i]*t,ok?vx:0,ok?vy:0,ok?vz:0)}}}
@@ -226,7 +226,7 @@ const KIND={vendor:'v',seller:'v',vend:'v',customer:'q',queue:'q',buyer:'q',stan
  const games=[],ball=still(mergeGeometries([part(new T.IcosahedronGeometry(.11,2),0)]),2,'vK=vec3(.62,.61,.57);','diffuseColor.rgb*=1.-.85*step(.62,ns(vO*17.));gR=.5;'.replace('ns(vO*17.)','ns(vO.xy*17.+vO.z*13.)'),'',false,GR);
  const puff=(q,v)=>{if(q.smoke){pipe.A.iM.setX(q.pi,v);pipe.A.iM.needsUpdate=true}};
  const vacate=o=>{const q=o.spot.seats.find(q=>q.who===o);if(q){q.who=null;puff(q,0)}o.spot=null;o.fz=undefined};
- const off=o=>{const i=o.i;if(o.spot)vacate(o);o.e=-1;o.f=0;o.cr=0;o.op=0;o.out=null;hide(C,i);hide(blob,i)};
+ const off=o=>{const i=o.i;if(o.spot)vacate(o);o.e=-1;o.f=0;o.cr=0;o.op=0;o.out=null;if(C){hide(C,i);hide(blob,i)}};
  // someone gives up a place and strolls on
  const leave=o=>{if(!o.spot)return;const low=o.fz<-1;vacate(o);if(low||!(o.e>=0)){off(o);return}Object.assign(o,{op:1,tx:o.px,ty:o.py,sp:0,wt:0,cr:0,nc:rnd(4,20),tw:0,rest:0});outfit(o,'walk')};
  const thin=(X,Y,r,me)=>!near(H1,X,Y,2,p=>p!==me&&Math.hypot(p.px-X,p.py-Y)<r);
@@ -362,12 +362,12 @@ const KIND={vendor:'v',seller:'v',vend:'v',customer:'q',queue:'q',buyer:'q',stan
    // a pose of the host's: sitting (on a seat h.seat high, or on the floor), a wave, a tray carried in both hands; walking carries the tray, and any other pose gives way to the walk
    if(h.pw!==pz){h.pw=pz;if(pz==='carry')C.give(h.i,A.TRAY);else C.take(h.i,A.TRAY)}
    const wnt=mov?(pz==='carry'?'carrywalk':gait(h,Math.min(h.sp,h.v0*1.2))):floor?'floor':pz?pz:'idle';h.walking=mov;if(C.name(h.i)!==wnt&&C.mx[h.i]<=0)C.play(h.i,wnt);C.step(h.i,dt,mv,h.h);
-   const g=gy(h.px,h.py),z1=w.bridges?w.bridges.deck(h.px,h.py,g+1.5,g)+.1:g+.1;h.z=h.z===undefined?z1:h.z+(z1-h.z)*Math.min(1,dt*6);
+   const g=gy(h.px,h.py),z1=h.fz!==undefined?h.fz:w.bridges?w.bridges.deck(h.px,h.py,g+1.5,g)+.1:g+.1;h.z=h.z===undefined?z1:h.z+(z1-h.z)*Math.min(1,dt*6);
    h.f=Math.max(0,Math.min(1,h.f+(h.dying?-dt:dt)/.4));if(h.dying&&h.f<=0){hide(C,h.i);hide(blob,h.i);C.fd[h.i]=0;C.acc[h.i]=0;hosts.splice(n,1);hfree.push(h.i-NP-NG(phone));continue}
    C.fd[h.i]=h.f;place(C,h.i,h.px,h.z+.03+(pz==='sit'&&!floor?h.seat+(h.w?.125:.115)*h.h-kd.seat*h.h:0),-h.py,h.a,h.h);place(blob,h.i,h.px,h.z+.06,-h.py,0,.3*h.h*h.f)}};
  const POSES=['','stand','sit','wave','carry'],poseOf=p=>{if(!POSES.includes(p||''))throw new Error('addPerson: pose must be one of '+POSES.slice(1).join(", ")+', got '+p);return p==='stand'?'':p||''};
- const addPerson=({x,y,heading=0,look='any',height,pose,seat})=>{const pz0=poseOf(pose);if(!hfree.length)throw new Error('addPerson: no free place for another person (at most '+NH+')');const i=NP+NG(phone)+hfree.pop(),h={i,px:x,py:y,lx:x,ly:y,ox:x,oy:y,a:heading,ta:heading,sp:0,f:0,go:1,walking:false,look,e:0,z:undefined,on:0,pose:pz0,seat:seat??.45,ht:height>0?height:0};hosts.push(h);C&&C.fd&&(C.fd[i]=0);
-  return{move(nx,ny,hd){if(h.dying)return;h.px=nx;h.py=ny;if(hd!==undefined){h.ta=hd;h.go=0}else h.go=1},face(hd){if(h.dying)return;h.ta=hd;h.go=0},pose(p,st){if(h.dying)return;h.pose=poseOf(p);if(st!==undefined)h.seat=st},height(m){h.ht=m>0?m:0},remove(){h.dying=1}}};
+ const addPerson=({x,y,at,heading=0,look='any',height,pose,seat})=>{const pz0=poseOf(pose);if(!hfree.length)throw new Error('addPerson: no free place for another person (at most '+NH+')');const i=NP+NG(phone)+hfree.pop(),h={i,px:x,py:y,lx:x,ly:y,ox:x,oy:y,a:heading,ta:heading,sp:0,f:0,go:1,walking:false,look,e:0,z:undefined,on:0,pose:pz0,fz:at>=-1e4?at:undefined,seat:seat??.45,ht:height>0?height:0};hosts.push(h);C&&C.fd&&(C.fd[i]=0);
+  return{move(nx,ny,hd,nz){if(h.dying)return;h.px=nx;h.py=ny;if(nz!==undefined)h.fz=nz>=-1e4?nz:undefined;if(hd!==undefined){h.ta=hd;h.go=0}else h.go=1},face(hd){if(h.dying)return;h.ta=hd;h.go=0},pose(p,st){if(h.dying)return;h.pose=poseOf(p);if(st!==undefined)h.seat=st},height(m){h.ht=m>0?m:0},remove(){h.dying=1}}};
  // a horn, a bell or a fright at (X, Y): people who stand look that way, people near it step aside
  const RX={horn:{look:1.8,aside:.5,away:1.8},bell:{look:2.2,aside:0,away:0},scare:{look:1.2,aside:1,away:3.2}};
  const react=(X,Y,r,kind)=>{const k=RX[kind]||RX.horn;let n=0;for(let i=0;i<NP;i++){const o=P[i];if(!(o.e>=0)||o.play||o.cr===3||o.spot)continue;const dx=o.px-X,dy=o.py-Y,d=Math.hypot(dx,dy);if(d>r)continue;n++;o.rxa=Math.atan2(-dx,dy);o.rx=k.look+rnd(0,.8);o.tw=-1;

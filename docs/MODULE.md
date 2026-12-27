@@ -40,7 +40,7 @@ A page needs an import map for `three` and `three/addons/utils/BufferGeometryUti
 | `streaming` | How fast tiles are built while you move: `'low'`, or `{radius, ms, perFrame}` (see "Streaming"). Default: as the game does it. |
 | `THREE` | Optional. Your `three` namespace. It must be the same copy the city's files import (see "One copy of three.js"); otherwise `loadCity` throws. |
 | `onProgress(label, 0..1)` | Loading text. |
-| `on` | `{giza, more, done, gizaFailed}`: callbacks for the far parts arriving. Also `city.on(name, fn)`. |
+| `on` | `{giza, more, done, gizaFailed, names, ready}`: callbacks for the far parts arriving. Also `city.on(name, fn)`. |
 
 It resolves to `city`. `city.dispose()` removes everything the city added to the scene, frees it, undoes the patches to three.js that the speed controller made, and closes the audio context.
 
@@ -65,7 +65,7 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 | Name | What it is for | Draw distance | Near models swap | Shadows | Crowd |
 |---|---|---|---|---|---|
 | `'full'` (default) | the game's own picture, unchanged | x1 | x1 | all four maps | x1 |
-| `'laptop'` | a laptop with shared graphics: small textures, shorter view | x.5 | x.35 | the two near maps | x.35 |
+| `'laptop'` | a laptop with shared graphics: small textures, shorter view | x.5 | x.35 | the two near maps | x.22 |
 | `'phone'` | the light city: the phone textures and counts, the shortest view | x.4 | x.25 | the two near maps | x.25 |
 
 - `drawDistance`: times the view distance. The haze moves with it, so the edge stays hidden. Tiles are also built to that distance only.
@@ -74,15 +74,17 @@ Tiles are built on the main thread in slices, which is where long frames come fr
 - `crowd`: times the people and traffic, through the same call the game uses.
 - `defer`: start the heavy extras (people and car models, far landmarks, the lions, the harbour, cats, the road to the pyramids) only after the first picture. On for `'laptop'` and `'phone'`, off for `'full'`.
 - `'phone'` also loads the phone textures and sets `city.phone`. `'laptop'` and `'full'` keep the device's own setting. `setDetail` changes the numbers above at any time, not the textures or counts chosen at load.
-- `props`: times the radius of façade props (balconies, shutters, awnings, laundry, AC units). 1 / .5 / .4.
-- `peopleLod`: times the distances at which people drop to a lighter body and, farther out, a third, lightest one. 1 / .5 / .4.
-- `buildingLod`: times the distance up to which buildings are drawn with their full shape; beyond it, and beyond 1500 m x this at full, they are the plain far boxes. 1 / .5 / .35. Landmarks swap to their far twins .75 sooner when it is below 1.
+- `props`: times the radius of façade props (balconies, shutters, awnings, laundry, AC units). 1 / .35 / .3.
+- `peopleLod`: times the distances at which people drop to a lighter body and, farther out, a third, lightest one. 1 / .4 / .4.
+- `buildingLod`: times the distance up to which buildings are drawn with their full shape; beyond it, and beyond 1500 m x this at full, they are the plain far boxes. 1 / .4 / .35. Landmarks swap to their far twins .75 sooner when it is below 1.
 - Light details (`'laptop'`, `'phone'`) use `_s` / `_xs` texture variants and the split data below.
 - `city.detail` is the current setting.
 
 ### First load
 
-`'laptop'` and `'phone'` load a smaller set first and stream the rest after the first picture: `layers_core.json` (water, parks, main streets) plus the `lay_<i>_<j>.json` squares of the minor streets, sides and walks, fetched by distance from the camera (`layers_idx.json` lists them); `buildings_d.json` (the same buildings, ring points as steps); `trees_c.json` first and `trees_gf.json` after; `_xs` textures; street names after the picture. `'full'` still reads the original `layers.json`, `buildings.json` and `trees.json`. `node tools/split-data.mjs OUTDIR` writes the split files from the originals, and `test/split.mjs` checks they hold exactly the same data. About 4.7 MB reach the first picture on both; the rest of the gap to 3 MB is the Tahrir, harbour, Nile and street files, which patch every building and are not split yet.
+`'laptop'` and `'phone'` load only what is near the camera before the first picture and stream the rest after it. The city's corrections (the old-city fixes, Nile, trees, Tahrir, Gezira and the harbour, which in `'full'` run in the browser over every building and street) are made once, offline, by `tools/bake-patches.mjs` and read from four files: `layers_p.json` (every layer but the three big ground ones), `buildings_p.json` and `streets_p.json` (already corrected, points as steps), and `patch_meta.json` (what is left over: removed buildings, street types, the Gezira paved test, the Tahrir cut and posts). The ground layers that are big (minor streets, sides, walks) come in `lay_<i>_<j>.json` squares of 500 m, fetched by distance from the camera (`layers_idx.json` lists them); only the squares within about 380 m of the view are waited for. Tahrir, the Nile, Gezira and the harbour start after the picture unless the camera is already near them. `trees_c.json` comes first and `trees_gf.json` after; the poster, advert and wear textures start once the first picture is out. `'full'` still reads the original `layers.json`, `buildings.json` and `trees.json` and runs the corrections live, so it looks and costs as before. `node tools/split-data.mjs OUTDIR` writes all of the above (it needs `three`, so run it on a build machine) and `test/split.mjs` checks the files against a fresh bake and that every ground triangle is in a square. About 2.9 MB reach the first picture on both details at the Al-Azhar view.
+
+To see a street-level pair for a detail: `node tools/bench.mjs OUT --details=laptop --walk` walks between Al-Azhar and Al-Muizz and takes two pictures a second apart (`NAME-street-a.png`, `NAME-street-b.png`).
 
 ## Solids
 
@@ -139,6 +141,8 @@ const me = city.addPerson({x, z, heading: 0, look: 'woman'});   // look: 'man' |
 const waiter = city.addPerson({x, z, look: 'man', height: 1.8, pose: 'carry'});
 waiter.pose('wave');                             // change it later; 'sit' sits on a seat of 0.45 m unless you give another (seat: 0.45 in addPerson, or waiter.pose('sit', 0.45)); under 0.2 m they sit on the ground
 waiter.height(1.65);
+const lookout = city.addPerson({x, z, y: 14.2, pose: 'wave'});   // y: the metres above the sea the feet stand at (the scale of groundAt), for a balcony or a roof; without y they follow the ground
+lookout.move(x, z, heading, 14.2);               // the fourth number moves them to another height; pass -Infinity to go back to the ground
 me.move(x, z);                                   // put them there; they walk (play the walking pose) when you move them, and face the way they go
 me.move(x, z, heading);                          // or face a heading
 me.face(heading);
@@ -149,6 +153,7 @@ const {people, cars} = city.react(x, z, 40, 'horn');
 ```
 
 - Poses are baked from the licensed Rocketbox clips of the city's own people (see CREDITS.md); no new asset. `'sit'` is the sitting clip, `'wave'` the idle clip with the right arm raised and the forearm swaying, `'carry'` the idle (or, moving, the slow walk) with both arms forward holding a brass tray with two tea glasses. An unknown pose throws before anything is taken. `height` scales the person; sitting people rest on the seat height you give.
+- `keepClear` can be called at any time, also while the people are still loading: the zone counts at once, and whoever was standing in it is sent away as soon as the people are there.
 - `keepClear` also makes sure nothing of the city's walks into a person added with `addPerson`: they are solid to the traffic, and the crowd walks round them. Parked cars stay where they are. Circles do not stop your own objects or the motorcycle.
 - `addPerson`: at most 12 at a time (it throws when none is left). They appear once the people have loaded (a moment after `loadCity` resolves), and are seen as far as the crowd is drawn (130 to 230 m). `heading` points along `(sin a, cos a)` in x, z.
 - `react(x, z, radius, kind)` returns how many people and cars answered. `'horn'` (default): people who stand look towards it, people within half the radius step aside, drivers in the radius brake for a moment and some honk back. `'bell'`: people look, nobody moves, drivers carry on. `'scare'`: everyone in range steps away quickly and drivers brake. People who sit, play ball or are crossing the road are left alone. The honk-back is a sound, so it is heard only when the city's sound is on (`sound: true`, see below); with `sound: false` the drivers still brake and still honk back, as the `'honk'` event (below).
@@ -166,6 +171,7 @@ A soft glow that breathes. It is one flat square that turns to the camera, with 
 
 `city.on(name, fn)` (and the `on` option) returns an unsubscribe function.
 
+- `'ready'`: `fn(part)` once for each part that a light detail loads after the first picture: `'names'` (street names, so `streetAt` and the names in `streetsNear` answer), `'quiet'` (quiet courts), `'tahrir'`, `'nile'`, `'gezira'`, `'harbour'` and `'giza'`. A part that was already near the camera at the start is loaded before the first picture and still announces itself. `'names'` is also its own event (`city.on('names', fn)`). Until then `streetAt` gives `name: ''` and `streetsNear` leaves names out; neither remembers that answer, so asking again afterwards gives the name.
 - `'athan'`: `fn({playing, prayer})`. `playing: true` when the city's clock (`setTime`) passes the time of a prayer (`prayer` is `'dhuhr'`, `'asr'`, `'maghrib'` or `'isha'`), `playing: false` when the call is over: after its length (206 s of real time), or when the clock moves more than an hour on. Use it to turn down your own radio or music. It works with `sound: false` too, and then there is no audio from the city at all, only the event. Dawn is left out, as in the game, because there is no dawn recording yet. A jump of the clock over a prayer by more than three quarters of an hour does not count. `city.dispose()` ends a call that is playing.
 
 - `'honk'`: `fn({x, z})`. A driver answers a `react('horn')` (see above) from that place. It fires with `sound: false` too; with sound on, the horn is also heard.
